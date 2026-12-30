@@ -23,11 +23,9 @@ main{padding:16px;max-width:900px;margin:0 auto;width:100%;overflow:auto;flex:1;
 #site{width:100%;flex:1;min-height:0;border:0;background:#fff;display:none}
 #inspect{display:none;background:var(--bar);border-top:1px solid #333;padding:12px 16px;font-size:13px;white-space:pre-wrap;word-break:break-all}
 .panel{display:none}
-#walletPanel{background:var(--bar);border:1px solid #333;border-radius:12px;padding:14px;margin:14px 0}
-#walletPanel ol{margin:8px 0;padding-left:22px}#walletPanel li{margin:5px 0}
 .extIcon{display:inline-flex;width:34px;height:34px;border-radius:9px;background:#000;border:2px solid var(--red);color:var(--cyan);font-weight:900;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
 .dl{display:inline-block;background:var(--red);color:#fff;border-radius:8px;padding:10px 14px;text-decoration:none;font-weight:700}
-#walletBtn.on{border-color:var(--green);color:var(--green)}.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
+.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
 small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:normal}
 /* KATI web wallet — clean-room mobile wallet layout, RTBNXH black/red/cyan */
 #builtInPanel{background:transparent;border:0;padding:0;margin:0;position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:50;overflow:auto;padding:10px;filter:drop-shadow(-12px 0 32px rgba(0,0,0,.7))}
@@ -71,6 +69,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 .kwFee{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
 .kwFee button{border-radius:12px;padding:10px 4px;background:#14141f}
 .kwFee button.on{border-color:var(--cyan);color:var(--cyan);font-weight:800}
+.kwSeg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#0a0a12;border:1px solid #33334a;border-radius:14px;padding:5px;margin:10px 0}.kwSeg button{border:0;background:transparent;border-radius:10px;padding:10px;font-weight:800;color:var(--mute)}.kwSeg button.on{background:#fff;color:#000}.kwCard.primary{border-color:var(--cyan)}
 .kwWarn{background:#2a0505;border:1px solid var(--red);border-radius:12px;padding:11px;font-size:13px}
 .kwSteps li{margin:9px 0;line-height:1.45}.kwSteps code{background:#000;padding:1px 6px;border-radius:6px;color:var(--cyan)}
 /* KATINET-native extensions */
@@ -128,7 +127,6 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <input id="addr" placeholder="name.kat  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="walletBtn" title="KAT extension wallet (optional, no seed in KATINET)"><span aria-hidden="true">⬢</span> <span id="walletLabel">Get KAT Wallet</span></button>
 <button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
@@ -141,22 +139,6 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 <details><summary><small>Network details</small></summary>
 <p><small id="gwline">Gateways: checking…</small></p>
 <p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p></details>
-<div class="panel" id="walletPanel">
-<h3><span class="extIcon" aria-hidden="true">K</span>KAT Wallet extension</h3>
-<p id="walletState">Checking…</p>
-<p>KAT Wallet installs <b>right here inside KATINET</b> — tap Install, approve its permissions, done. No Chrome, no zip, no load-unpacked. It runs sandboxed (no network, no keys inside it) and asks you before it sees your address or requests a send; It has its <b>own vault/unlock</b> — open the extension or the Web Wallet, your choice. Manage it from 🧩 Extensions → Manage extensions.</p>
-<p class="row" style="display:flex;gap:8px;flex-wrap:wrap">
-<button id="walletConnect">Install in KATINET</button>
-<button id="walletManage">Manage extensions</button></p>
-<details><summary><small>Optional: desktop Chrome/Edge extension (separate, not needed for KATINET)</small></summary>
-<p><small>For use on other websites in a desktop browser there is also a Chrome-format KAT extension:
-<a href="https://muse.ai/files/858927320645300/1538126651548343/ir13ad0t9e7ekevjp0vanqwt/katordinals-wallet-extension.zip" download>download .zip</a>
-(testnet/pre-audit, expires 2027-01-01 UTC, anyone-with-link, SHA-256 <code>ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51</code>).
-Unzip, then in that browser's extensions page enable Developer mode → Load unpacked → pick the inner folder containing <code>manifest.json</code>.
-Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" rel="noopener">github.com/RTBNXH/KATORDINALS-WALLET</a>.
-Inside KATINET you never need this — the native extension above is the way.</small></p></details>
-</div>
-
 <div class="panel sidePanel" id="extRuntimePanel">
 <div class="kw">
  <div class="dots"><i></i><i></i><i></i><button id="extRuntimeClose" title="Close extension" style="margin-left:auto">✕</button></div>
@@ -176,23 +158,77 @@ Inside KATINET you never need this — the native extension above is the way.</s
    <textarea class="kwField" id="ewWords" rows="3" placeholder="Recovery words (import) — or leave empty and tap Generate" autocomplete="off"></textarea>
    <button class="kwGhost" id="ewGenBtn">Generate 12 words (shown once — write them down)</button>
    <p id="ewGenOut" class="kwWarn" style="display:none"></p>
+   <input class="kwField" id="ewName" placeholder="Wallet name (e.g. Account 1)" maxlength="40" autocomplete="off">
+   <input class="kwField" id="ewPass" type="password" placeholder="BIP39 passphrase (only if the old wallet used one)" autocomplete="off">
    <input class="kwField" id="ewPw1" type="password" placeholder="New password (8+ characters)">
    <input class="kwField" id="ewPw2" type="password" placeholder="Confirm password">
    <button class="kwBig" id="ewSaveBtn">Save encrypted vault + open</button>
    <button class="kwGhost" id="ewSetupBack">← Back</button>
   </div>
   <div id="ewMain" style="display:none">
-   <p class="kwTotal">SPENDABLE · TESTNET</p>
-   <p class="kwBal"><span id="ewBalance">…</span> <small>KAT</small></p>
-   <p class="kwAddr" id="ewAddr"></p>
-   <button class="kwGhost" id="ewCopyBtn">Copy receive address</button>
-   <button class="kwGhost" id="ewRefreshBtn">Refresh balance</button>
-   <h4>Send</h4>
-   <input class="kwField" id="ewTo" placeholder="Recipient tkat1…" autocomplete="off">
-   <input class="kwField" id="ewAmt" placeholder="Amount KAT" inputmode="decimal">
-   <button class="kwBig" id="ewSendBtn">Review + send</button>
-   <p><small id="ewNote"></small></p>
-   <button class="kwGhost" id="ewLockBtn">Lock extension wallet</button>
+   <div id="ewViewHome">
+    <button class="kwAcct" id="ewAcctBtn"><span class="kwAva"></span>
+     <span><b id="ewAcctName">Account 1</b><small id="ewAcctAddr"></small></span>
+     <span style="margin-left:auto">▾</span></button>
+    <div class="kwSeg" role="group" aria-label="Address type">
+     <button data-ewaddr="p2tr" class="on">Taproot</button><button data-ewaddr="p2wpkh">SegWit</button></div>
+    <p class="kwTotal">TOTAL SPENDABLE · TESTNET</p>
+    <div class="kwBal"><span id="ewBalance">…</span> <small>KAT</small></div>
+    <p class="kwKat" id="ewKatoshi"></p>
+    <div class="kwActions">
+     <div><button id="ewSendBtn" title="Send">↑</button><span>Send</span></div>
+     <div><button id="ewRecvBtn" title="Receive">↓</button><span>Receive</span></div>
+     <div><button id="ewSwapBtn" title="Swap">⇅</button><span>Swap</span></div>
+     <div><button id="ewBuyBtn" title="Buy">+</button><span>Buy</span></div>
+    </div>
+    <div id="ewAssets"></div>
+   </div>
+   <div id="ewViewReceive" style="display:none" class="kwSheet"><h4>Receive</h4>
+    <div class="kwSeg"><button data-ewaddr="p2tr" class="on">Taproot</button><button data-ewaddr="p2wpkh">SegWit</button></div>
+    <div id="ewRecvCards"></div>
+    <div id="ewQrBox" style="display:none;text-align:center"><div class="kwQr"><canvas id="ewQrCanvas" width="176" height="176"></canvas></div><p class="kwAddr" id="ewQrAddr"></p></div>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewSend" style="display:none" class="kwSheet"><h4>Send</h4>
+    <p><small>Spendable <span id="ewSendBal">…</span> KAT · protected UTXOs untouched · change to <span id="ewChangeType">Taproot</span></small></p>
+    <input class="kwField" id="ewAmt" placeholder="Amount KAT" inputmode="decimal">
+    <p><small id="ewAmtKat"></small></p>
+    <input class="kwField" id="ewTo" placeholder="Recipient tkat1… address" autocomplete="off" spellcheck="false">
+    <p><small>Network fee rate (Katoshi/vB)</small></p>
+    <div class="kwFee" id="ewFeeBtns"><button data-ewfee="1" class="on">Standard<br>1</button><button data-ewfee="3">Fast<br>3</button><button data-ewfee="6">Priority<br>6</button></div>
+    <input class="kwField" id="ewFeeCustom" placeholder="Custom Katoshi/vB (optional)" inputmode="decimal">
+    <button class="kwBig" id="ewSendGo">Review + send</button>
+    <p><small id="ewNote"></small></p>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewBuy" style="display:none" class="kwSheet"><h4>Buy testnet KAT</h4>
+    <p><small>Testnet KAT has no USD price — nothing charges real money. Faucet pays your selected <span class="ewTypeName">Taproot</span> address.</small></p>
+    <button class="kwBig" id="ewFaucetBtn">Get free testnet KAT (faucet)</button>
+    <p><small id="ewFaucetNote"></small></p><div id="ewBuyList"></div>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewSwap" style="display:none" class="kwSheet"><h4>Swap</h4>
+    <p><small>Swap testnet KAT for listed KATRUNES / Katordinals at seller prices. No fake liquidity.</small></p>
+    <input class="kwField" id="ewSwapAmt" placeholder="You pay (KAT)" inputmode="decimal">
+    <p><small id="ewSwapQuote"></small></p><div id="ewSwapList"></div>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewActivity" style="display:none" class="kwSheet"><h4>Activity</h4><div id="ewActList"></div>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewCollect" style="display:none" class="kwSheet"><h4>Collectibles</h4><div id="ewCollectList"></div>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <div id="ewViewSettings" style="display:none" class="kwSheet"><h4>Settings</h4>
+    <p><small>Address type (starts on Taproot every launch)</small></p>
+    <div class="kwSeg"><button data-ewaddr="p2tr" class="on">Taproot</button><button data-ewaddr="p2wpkh">SegWit</button></div>
+    <p class="kwWarn"><b>Backup warning:</b> written recovery words are the only backup. Never type them into any website.</p>
+    <button class="kwGhost" id="ewRefreshBtn">Refresh balances</button>
+    <details><summary><b>Wallet details</b></summary><p><small id="ewDetailLine"></small></p><div id="ewScanBox"></div></details>
+    <button class="kwGhost" id="ewRescan">Rescan all derivation paths (imported funds)</button>
+    <button class="kwBig" id="ewLockBtn">Lock extension wallet</button>
+    <button class="kwGhost" data-ewback>← Back</button></div>
+   <nav class="kwNav" id="ewNav">
+    <button data-ewview="ewViewHome" class="on"><i>▣</i>Wallet</button>
+    <button data-ewview="ewViewCollect"><i>◆</i>Collectibles</button>
+    <button data-ewview="ewViewReceive"><i>↓</i>Receive</button>
+    <button data-ewview="ewViewActivity"><i>◷</i>Activity</button>
+    <button data-ewview="ewViewSettings"><i>⚙</i>Settings</button>
+   </nav>
   </div>
  </div>
 </div>
@@ -233,7 +269,7 @@ Inside KATINET you never need this — the native extension above is the way.</s
    </div>
    <div id="extViewShortcuts" style="display:none"><h3>Keyboard shortcuts</h3><div id="extShortcutList"></div></div>
    <div id="extViewGet" style="display:none"><h3>Get more extensions</h3>
-    <p><small>Catalog extensions shipped with KATINET. Developer mode → Load unpacked installs your own sandboxed extension — select the extension folder containing manifest.json, nothing else.</small></p>
+    <p><small>Nothing is preinstalled in KATINET — no wallets, no plugins. Import your own: My extensions → Developer mode on → Load unpacked → select the extension folder containing manifest.json, nothing else. Importing the KAT wallet extension folder adds its wallet panel here.</small></p>
     <div id="extCatalogList"></div></div>
   </div>
  </div>
@@ -298,6 +334,8 @@ Inside KATINET you never need this — the native extension above is the way.</s
    <button class="kwAcct" id="kwAcctBtn"><span class="kwAva"></span>
     <span><b id="kwAcctName">Account 1</b><small id="kwAcctAddr"></small></span>
     <span style="margin-left:auto">▾</span></button>
+   <div class="kwSeg" role="group" aria-label="Address type">
+    <button data-kwaddr="p2tr" class="on">Taproot</button><button data-kwaddr="p2wpkh">SegWit</button></div>
    <p class="kwTotal">TOTAL SPENDABLE · TESTNET</p>
    <div class="kwBal"><span id="biBalance">…</span> <small>KAT</small></div>
    <p class="kwKat" id="kwKatoshi"></p>
@@ -322,10 +360,11 @@ Inside KATINET you never need this — the native extension above is the way.</s
   </div>
   <div id="kwViewReceive" style="display:none" class="kwSheet">
    <h4>Receive</h4>
-   <div class="kwCard"><span class="kwIco">K</span><span><b>KAT</b><small>Payment address (P2WPKH)</small>
+   <div class="kwSeg"><button data-kwaddr="p2tr" class="on">Taproot</button><button data-kwaddr="p2wpkh">SegWit</button></div>
+   <div class="kwCard" id="kwCardSegwit"><span class="kwIco">K</span><span><b>KAT</b><small>Payment address (P2WPKH)</small>
     <div class="kwAddr" id="biAddr"></div></span>
     <span class="r"><button id="biCopy">Copy</button> <button id="kwQrBtn1">QR</button></span></div>
-   <div class="kwCard"><span class="kwIco">◆</span><span><b>Katordinals, KATRUNES &amp; Domains</b><small>Taproot address (P2TR)</small>
+   <div class="kwCard" id="kwCardTaproot"><span class="kwIco">◆</span><span><b>Katordinals, KATRUNES &amp; Domains</b><small>Taproot address (P2TR)</small>
     <div class="kwAddr" id="biAddrTr"></div></span>
     <span class="r"><button id="kwCopyTr">Copy</button> <button id="kwQrBtn2">QR</button></span></div>
    <div id="kwQrBox" style="display:none;text-align:center">
@@ -529,8 +568,8 @@ function katProvider(win){
 function walletButtonState(provider,connected,verdict,onSite){
   if(connected)return{label:"Wallet ✓",state:"connected"};
   if(onSite&&verdict!=="verified")return{label:"Wallet blocked",state:"blocked"};
-  if(provider)return{label:"Connect KAT Wallet",state:"installed"};
-  return{label:"Get KAT Wallet",state:"not-installed"};
+  if(provider)return{label:"KAT Wallet",state:"installed"};
+  return{label:"Extensions",state:"not-installed"};
 }
 /* ---- KATI web wallet pure helpers (tested in node) ---- */
 function fmtKat(sat){ if(sat==null||!isFinite(sat))return "unknown";
@@ -797,29 +836,14 @@ let walletConnected=null, extNonce=null, extAccountApproved=false, extRuntimeId=
 const extState=()=>KatExt.sanitizeExtState(store.get(EXT_KEY,null));
 const extSave=s=>{store.set(EXT_KEY,s);refreshWallet();renderExtensions()};
 const extEntryOf=id=>KatExt.extEntry(extState(),id);
-const katWalletRec=()=>extState().installed["kat-wallet"]||null;
+const katWalletEntry=()=>{const s=extState();return KatExt.extAllEntries(s)
+  .find(e=>e.kind==="kat-wallet"&&s.installed[e.id])||null};
+const katWalletRec=()=>{const e=katWalletEntry();return e?extState().installed[e.id]:null};
 function refreshWallet(){
-  const rec=katWalletRec(), prov=katProvider(window);
-  const onSite=!!current, verdict=currentVerdict;
-  let label;
-  if(walletConnected)label="Wallet ✓";
-  else if(onSite&&verdict!=="verified")label="Wallet blocked";
-  else if(rec&&rec.enabled)label="KAT Wallet";
-  else if(rec)label="KAT Wallet (off)";
-  else label="Get KAT Wallet";
-  $("walletLabel").textContent=label;
-  $("walletBtn").className=walletConnected?"on":"";
   const n=KatExt.extEnabledCount(extState());
   $("extCount").style.display=n?"":"none";$("extCount").textContent=n;
   $("extBtn").className=n?"on":"";
-  $("walletState").textContent=walletConnected
-    ?"Connected: "+walletConnected+" — signing is confirmed by you in the Web Wallet, never by the extension."
-    :rec&&rec.enabled?"KAT Wallet is installed in KATINET ✓ Tap Connect to open its panel."
-    :rec?"KAT Wallet is installed but disabled. Enable it in Extensions."
-    :"KAT Wallet is not installed yet. One tap installs it inside KATINET — no Chrome, no zip.";
-  $("walletConnect").textContent=walletConnected?"Disconnect"
-    :rec&&rec.enabled?"Connect KAT Wallet":rec?"Enable KAT Wallet":"Install in KATINET";
-  return prov;
+  return katProvider(window);
 }
 function extPermPrompt(title,body,perms){
   return new Promise(res=>{
@@ -849,7 +873,7 @@ function extOpenRuntime(id){
   extRuntimeId=id;extAccountApproved=false;
   $("extMenu").style.display="none";
   $("extRuntimeTitle").textContent=entry.name;
-  if(id==="kat-wallet"){ /* standalone: own vault/unlock, no Web Wallet needed */
+  if(entry.kind==="kat-wallet"){ /* imported wallet folder: native panel, own vault */
     $("extFrame").style.display="none";$("extFrame").removeAttribute("srcdoc");
     $("extWalletNative").style.display="block";ewRefreshHome();
   }else{
@@ -890,11 +914,11 @@ window.addEventListener("message",async e=>{
       if(!ok)return extReply(v.id,false,null,"You declined sharing your address.");
       extAccountApproved=true;
     }
-    const addr=ewWallet?ewWallet.addressEntry("p2wpkh",0,0).address:kwAddrs()[0].address;walletConnected=addr;refreshWallet();
+    const addr=ewWallet?ewPrimaryEntry().address:kwPrimaryEntry().address;walletConnected=addr;refreshWallet();
     return extReply(v.id,true,{address:addr});
   }
   if(v.method==="getBalance"){
-    if(ewWallet){try{const d=await biFetchAddress(ewWallet.addressEntry("p2wpkh",0,0).address);
+    if(ewWallet){try{const d=await biFetchAddress(ewPrimaryEntry().address);
       return extReply(v.id,true,{balanceText:fmtKat(d.spendableSat)+" KAT"})}
       catch(e){return extReply(v.id,false,null,"balance unknown — no gateway answered")}}
     if(typeof biWallet==="undefined"||!biWallet)
@@ -933,11 +957,11 @@ function extCardEl(entry){
   const row=document.createElement("div");row.className="row";
   const mk=(label,fn,dis)=>{const b=document.createElement("button");b.textContent=label;
     if(dis)b.disabled=true;b.onclick=fn;row.appendChild(b);return b};
-  if(!rec){mk("Install in KATINET",()=>extInstallFlow(entry.id));}
+  if(!rec){mk("Install",()=>extInstallFlow(entry.id));}
   else{
     mk("Open",()=>extOpenRuntime(entry.id),!rec.enabled);
     mk("Details",async()=>{await extPermPrompt(entry.name+" v"+rec.version,
-      (entry.local?"Unpacked local extension, sandboxed. ":"Catalog extension. ")+
+      "Unpacked local extension, sandboxed. "+
       "Installed "+(rec.installedAt?new Date(rec.installedAt).toLocaleString():"—")+
       ". Permissions granted:",rec.permissions)});
     mk(rec.enabled?"Disable":"Enable",()=>{
@@ -988,7 +1012,7 @@ function renderExtensions(){
   /* dropdown menu: installed plugins + Manage */
   const menu=$("extMenuList");if(menu){menu.innerHTML="";
     const installed=KatExt.extAllEntries(s).filter(e=>s.installed[e.id]);
-    if(!installed.length)menu.innerHTML="<p><small>No extensions installed yet. Manage Extensions → Get more extensions, or Developer mode → Load unpacked.</small></p>";
+    if(!installed.length)menu.innerHTML="<p><small>No extensions installed. Nothing is preinstalled — Manage Extensions → Developer mode on → Load unpacked → select the extension folder.</small></p>";
     installed.forEach(e=>{const rec=s.installed[e.id];
       const row=document.createElement("div");row.className="row2";
       const b=document.createElement("button");b.className="mi";
@@ -1053,10 +1077,10 @@ function renderExtensions(){
   $("extListTitle").textContent={all:"All Extensions",updates:"Updates available",
     development:"Under development",enabled:"Enabled",disabled:"Disabled"}[extFilter];
   const list=$("extMgrList");list.innerHTML="";
-  if(!entries.length)list.innerHTML="<p><small>Nothing here yet.</small></p>";
+  if(!entries.length)list.innerHTML="<p><small>No extensions yet. Turn on Developer mode → Load unpacked → select the extension folder containing manifest.json.</small></p>";
   entries.forEach(e=>list.appendChild(extCardEl(e)));
-  const cat=$("extCatalogList");cat.innerHTML="";
-  KatExt.EXT_CATALOG.forEach(e=>cat.appendChild(extCardEl(e)));
+  const cat=$("extCatalogList");cat.innerHTML=
+    "<p><small>No catalog and nothing preinstalled. Import an extension folder from My extensions (Developer mode → Load unpacked). The KAT wallet appears here only after you import its folder.</small></p>";
   const sc=$("extShortcutList");sc.innerHTML="";
   KatExt.EXT_SHORTCUTS.forEach(x=>{const p=document.createElement("p");
     p.innerHTML="<b></b> — <span></span>";p.querySelector("b").textContent=x.keys;
@@ -1122,7 +1146,34 @@ async function extPackFlow(){
 }
 /* ---- Standalone extension wallet: own vault, independent of Web Wallet ---- */
 const EW_KEY="kati.extWalletVault.v1";
-let ewWallet=null,ewGenMnemonic=null;
+let ewWallet=null,ewGenMnemonic=null,ewDatas=[],ewFeeRate=1,ewName="Account 1";
+let ewAddrType="p2tr"; /* launch Taproot every time (Ivan) */
+let ewScan={found:[],complete:false,running:false,scanned:0,total:0,errors:0};
+const EW_SCAN_KEY="kati.extScan.v1";
+const ewTypeName=()=>ewAddrType==="p2tr"?"Taproot":"SegWit";
+const ewPrimaryEntry=()=>ewWallet.addressEntry(ewAddrType,0,0);
+const ewCanonical=()=>[ewWallet.addressEntry("p2tr",0,0),ewWallet.addressEntry("p2wpkh",0,0)];
+const ewFingerprint=()=>ewWallet?ewWallet.addressEntry("p2wpkh",0,0).address:"";
+function ewScanCache(){const c=store.get(EW_SCAN_KEY,null);
+  return(c&&c.fp===ewFingerprint())?c:null}
+function ewFoundEntries(){const c=ewScanCache();if(!c||!ewWallet)return[];
+  return(c.found||[]).map(f=>{const d=KatWallet.derivationScanPlan()
+    .find(x=>x.path===f.path&&x.type===f.type);
+    return d?{...ewWallet.addressEntry(d.type,d.change,d.index,
+      {account:d.account,coinType:d.coinType,purpose:d.purpose}),...f}:null})
+    .filter(e=>e&&e.address===f.address)}
+function ewAllEntries(){const out=[],seen=new Set();
+  for(const e of[...ewCanonical(),...ewFoundEntries()])
+    if(!seen.has(e.address)){seen.add(e.address);out.push(e)}return out}
+function ewView(id){["ewViewHome","ewViewReceive","ewViewSend","ewViewBuy","ewViewSwap",
+  "ewViewActivity","ewViewCollect","ewViewSettings"]
+  .forEach(x=>$(x).style.display=x===id?"block":"none");
+  document.querySelectorAll("#ewNav button").forEach(b=>
+    b.className=b.dataset.ewview===id?"on":"")}
+function ewSyncAddrType(){document.querySelectorAll("[data-ewaddr]").forEach(b=>
+    b.className=b.dataset.ewaddr===ewAddrType?"on":"");
+  document.querySelectorAll(".ewTypeName").forEach(x=>x.textContent=ewTypeName());
+  const ct=$("ewChangeType");if(ct)ct.textContent=ewTypeName()}
 function ewShow(id){["ewHome","ewSetup","ewMain"].forEach(x=>
   $(x).style.display=x===id?"block":"none")}
 function ewRefreshHome(){
@@ -1136,33 +1187,150 @@ function ewRefreshHome(){
   $("ewCreateBtn").style.display=has?"none":"block";
   $("ewImportBtn").style.display=has?"none":"block";
 }
-async function ewRender(){
+async function ewScanPaths(deep){
+  if(!ewWallet||ewScan.running)return;
+  const plan=KatWallet.derivationScanPlan(),results=[];
+  ewScan={found:[],complete:false,running:true,scanned:0,total:0,errors:0};
+  const runTier=async(tier)=>{
+    const items=plan.filter(d=>d.tier===tier).map(d=>
+      ewWallet.addressEntry(d.type,d.change,d.index,
+        {account:d.account,coinType:d.coinType,purpose:d.purpose}));
+    ewScan.total+=items.length;ewRenderScan();
+    let i=0;const worker=async()=>{while(i<items.length){const e=items[i++];
+      let done=false;
+      for(let a=0;a<4&&!done;a++){
+        try{results.push({entry:e,data:await biFetchAddress(e.address)});done=true}
+        catch(err){if(a<3)await new Promise(r=>setTimeout(r,1200*(a+1)+Math.random()*600));
+          else{results.push({entry:e,error:String(err.message||err)});ewScan.errors++}}}
+      ewScan.scanned++;if(ewScan.scanned%10===0)ewRenderScan()}};
+    await Promise.all([worker(),worker()])};
+  try{await runTier("A");let sum=summarizeScan(results);
+    if(deep||!(sum.balanceSat>0)){await runTier("B");await runTier("C");sum=summarizeScan(results)}
+    ewScan={...ewScan,running:false,found:sum.found,complete:sum.complete,errors:sum.errors};
+    store.set(EW_SCAN_KEY,{fp:ewFingerprint(),found:sum.found,complete:sum.complete,
+      errors:sum.errors,at:Date.now()});
+    if(sum.found.length)banner("Scan found funds on "+sum.found.length+" path(s): "+
+      sum.found.map(f=>f.path).join(", ")+" — included in balance.");
+  }catch(e){ewScan.running=false;banner("Path scan failed: "+e.message,true)}
+  ewRender(true);
+}
+function ewRenderScan(sum){
+  const box=$("ewScanBox");if(!box)return;box.innerHTML="";
+  const note=document.createElement("p");
+  if(ewScan.running){note.innerHTML="<small>Scanning derivation paths read-only… "+
+    ewScan.scanned+"/"+ewScan.total+" addresses checked"+
+    (ewScan.errors?" · "+ewScan.errors+" gateway errors so far":"")+"</small>";
+    box.appendChild(note);return}
+  const canon=new Set(ewCanonical().map(e=>e.address));
+  const extra=ewFoundEntries().filter(e=>!canon.has(e.address));
+  if(extra.length){const h=document.createElement("p");
+    h.innerHTML="<small><b>Imported funds found on "+extra.length+
+      " non-default path(s)</b> — included in balance:</small>";box.appendChild(h);
+    for(const e of extra){const row=document.createElement("div");row.className="kwCard";
+      const m=document.createElement("span");const b=document.createElement("b");b.textContent=e.path;
+      const sm=document.createElement("small");sm.textContent=e.address.slice(0,12)+"…";
+      m.append(b,document.createElement("br"),sm);
+      const r=document.createElement("span");r.className="r";
+      r.innerHTML="<b>"+fmtKat(e.spendableSat)+"</b><br><small>spendable KAT</small>";
+      row.append(m,r);box.appendChild(row)}}
+  const c=ewScanCache();
+  if(c&&!c.complete){note.innerHTML="<small>Path scan incomplete — zero balance is NOT proven. Rescan when gateways answer.</small>";box.appendChild(note)}
+  else if(c&&c.complete&&sum&&sum.spendableSat===0&&!(sum.balanceSat>0)){
+    note.innerHTML="<small>Full scan found no testnet funds for these words (canonical + legacy paths, accounts 0–4). If the old wallet used a BIP39 passphrase, re-import with it.</small>";
+    box.appendChild(note)}
+}
+function ewRenderReceive(){
+  const box=$("ewRecvCards");box.innerHTML="";
+  for(const e of ewCanonical()){
+    const primary=e.type===ewAddrType;
+    const card=document.createElement("div");card.className="kwCard"+(primary?" primary":"");
+    const ico=document.createElement("span");ico.className="kwIco";ico.textContent=e.type==="p2tr"?"◆":"K";
+    const m=document.createElement("span");const b=document.createElement("b");
+    b.textContent=e.type==="p2tr"?"Taproot":"SegWit";
+    const sm=document.createElement("small");
+    sm.textContent=(e.type==="p2tr"?"Katordinals, KATRUNES & Domains · P2TR":"KAT payment · P2WPKH")+
+      (primary?" · selected":"");
+    const addr=document.createElement("div");addr.className="kwAddr";addr.textContent=e.address;
+    m.append(b,sm,addr);
+    const r=document.createElement("span");r.className="r";
+    const cp=document.createElement("button");cp.textContent="Copy";cp.onclick=()=>kwCopy(e.address);
+    const qr=document.createElement("button");qr.textContent="QR";
+    qr.onclick=()=>{const{size,modules}=qrMatrix(e.address),cv=$("ewQrCanvas"),ctx=cv.getContext("2d");
+      const quiet=4,cell=cv.width/(size+quiet*2);ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+      ctx.fillStyle="#000";modules.forEach((row,y)=>row.forEach((v,x)=>{if(v)
+        ctx.fillRect((x+quiet)*cell,(y+quiet)*cell,Math.ceil(cell),Math.ceil(cell))}));
+      $("ewQrAddr").textContent=e.address;$("ewQrBox").style.display="block"};
+    r.append(cp,document.createTextNode(" "),qr);card.append(ico,m,r);box.appendChild(card)}
+}
+function ewRenderActivity(){
+  const list=$("ewActList");const acts=mergeActivity(ewDatas).slice(0,30);
+  list.innerHTML=acts.length?"":"<p><small>No activity yet on this account.</small></p>";
+  for(const a of acts){const row=document.createElement("div");row.className="kwRow";
+    const m=document.createElement("span");const b=document.createElement("b");
+    b.textContent=a.height==null?"Pending":(a.deltaSat>=0?"Receive":"Send");
+    const sm=document.createElement("small");
+    sm.textContent=(a.height==null?"in mempool":"block "+a.height)+" · "+a.txid.slice(0,10)+"…";
+    m.append(b,document.createElement("br"),sm);
+    const r=document.createElement("span");r.className="r "+(a.deltaSat>=0?"pos":"neg");
+    r.textContent=(a.deltaSat>=0?"+":"")+fmtKat(a.deltaSat)+" KAT";
+    row.append(m,r);list.appendChild(row)}
+}
+function ewRenderCollect(){
+  const list=$("ewCollectList");list.innerHTML="";
+  const insc=ewDatas.flatMap(d=>(d&&d.inscriptions)||[]);
+  const runes=ewDatas.flatMap(d=>(d&&d.runeBalances)||[]);
+  if(!insc.length&&!runes.length){
+    list.innerHTML="<p><small>No Katordinals or KATRUNES on this account yet.</small></p>";return}
+  for(const r of runes)list.appendChild(kwAssetCard("ᚱ",
+    String(r.name||r.rune||r.id||"KatRune"),"KATRUNES balance",String(r.balance??r.amount??""),""));
+  for(const x of insc.slice(0,50))list.appendChild(kwAssetCard("◆",
+    "Katordinal "+(x.num!=null?"#"+x.num:""),String(x.id||x.inscription_id||"").slice(0,24)+"…",
+    String(x.content_type||x.contentType||""),""));
+}
+async function ewRender(afterScan){
   if(!ewWallet)return;
-  const addr=ewWallet.addressEntry("p2wpkh",0,0).address;
-  $("ewAddr").textContent=addr;walletConnected=addr;refreshWallet();
-  try{const d=await biFetchAddress(addr);
-    $("ewBalance").textContent=d._conflict?"unknown":fmtKat(d.spendableSat);
-    if(d._conflict)$("ewNote").textContent="Gateways disagree — balance unknown, sends blocked.";
-  }catch(e){$("ewBalance").textContent="unknown";
-    $("ewNote").textContent="No gateway answered — balance unknown, never shown as zero."}
+  ewSyncAddrType();
+  const primary=ewPrimaryEntry(),entries=ewAllEntries();
+  $("ewAcctName").textContent=ewName;
+  $("ewAcctAddr").textContent=ewTypeName()+" · "+primary.address.slice(0,10)+"…"+primary.address.slice(-6);
+  walletConnected=primary.address;refreshWallet();
+  ewRenderReceive();
+  $("ewBalance").textContent="…";$("ewKatoshi").textContent="checking gateways…";
+  let fetchFailed=false,conflict=false,sources=0;
+  const datas=await Promise.all(entries.map(async(e,ei)=>{
+    try{const d=await biFetchAddress(e.address,ei<2);
+      sources=Math.max(sources,d._sources||1);if(d._conflict)conflict=true;return d}
+    catch(err){fetchFailed=true;return null}}));
+  ewDatas=datas.filter(Boolean);
+  const bv=balanceView(conflict?[]:datas,fetchFailed,conflict),sum=bv.sum;
+  if(!afterScan&&!ewScanCache()&&!ewScan.running)setTimeout(()=>ewScanPaths(false),50);
+  $("ewBalance").textContent=fmtKat(sum.spendableSat);
+  $("ewSendBal").textContent=fmtKat(sum.spendableSat);
+  $("ewKatoshi").textContent=conflict?"Balance unknown — sends blocked"
+    :sum.spendableSat==null?"Balance unknown — try Refresh"
+    :fmtKatoshi(sum.spendableSat)+" spendable · testnet";
+  $("ewDetailLine").textContent=(sum.balanceSat>sum.spendableSat?
+      fmtKat(sum.balanceSat)+" KAT total incl. protected. ":"")+
+    (sum.protectedCount?sum.protectedCount+" protected UTXO(s) never spent as plain KAT. ":"")+
+    (bv.partial?"Some addresses didn't answer — balance may be incomplete. ":"")+
+    (sources<2?"Single-gateway balance. ":"")+"Testnet, no USD price.";
+  ewRenderScan(sum);
+  const box=$("ewAssets");box.innerHTML="";
+  box.append(
+    kwAssetCard("K","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
+      sum.spendableSat==null?"":"Katoshi "+Math.round(sum.spendableSat).toLocaleString("en-US")),
+    kwAssetCard("ᚱ","KATRUNES","KatRune balances on this account",String(sum.runeCount),""),
+    kwAssetCard("◆","Katordinals","Inscriptions owned",String(sum.inscriptionCount),""),
+    kwAssetCard("@","Domains","KAT names owned","…","checking"));
+  try{const d=await fetchJSON(GATEWAYS[0].base+"/domains?limit=1000",8000);
+    const mine=new Set(entries.map(e=>e.address));
+    box.children[3].querySelector(".r b").textContent=
+      String((d.domains||[]).filter(x=>mine.has(x.owner)).length);
+    box.children[3].querySelector(".r small").textContent="";
+  }catch(e){box.children[3].querySelector(".r b").textContent="unknown";
+    box.children[3].querySelector(".r small").textContent="gateway unreachable"}
+  ewRenderActivity();ewRenderCollect();
 }
-async function walletConnect(){
-  if(current&&currentVerdict!=="verified"){
-    return banner("Wallet blocked on this name: not VERIFIED (degraded/conflict). Connect from Home or a VERIFIED site.",true);
-  }
-  if(walletConnected){walletConnected=null;extAccountApproved=false;refreshWallet();
-    return banner("Wallet disconnected.")}
-  const rec=katWalletRec();
-  if(!rec){await extInstallFlow("kat-wallet");
-    if(katWalletRec())extOpenRuntime("kat-wallet");return}
-  if(!rec.enabled){const s=KatExt.extSetEnabled(extState(),"kat-wallet",true);
-    if(s)extSave(s);banner("KAT Wallet enabled ✓")}
-  extOpenRuntime("kat-wallet");
-}
-$("walletBtn").onclick=()=>{const p=$("walletPanel");
-  p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();refreshWallet()};
-$("walletConnect").onclick=walletConnect;
-$("walletManage").onclick=()=>openExtManager("mine");
 $("extBtn").onclick=()=>{const p=$("extMenu");
   p.style.display=p.style.display==="block"?"none":"block";renderExtensions()};
 $("extMenuManage").onclick=()=>openExtManager("mine");
@@ -1202,39 +1370,45 @@ $("ewGenBtn").onclick=()=>{ewGenMnemonic=KatWallet.generateMnemonic(12);
   o.textContent="Write these 12 words down offline, shown once: "+ewGenMnemonic;
   $("ewWords").value=""};
 $("ewSaveBtn").onclick=async()=>{
-  const m=(ewGenMnemonic||$("ewWords").value.trim().replace(/\s+/g," "));
-  const p1=$("ewPw1").value,p2=$("ewPw2").value;
-  if(!KatWallet.validateMnemonic(m))return banner("Recovery words invalid (12 or 24 BIP39 words).",true);
+  const m=(ewGenMnemonic||$("ewWords").value.trim().toLowerCase().replace(/\s+/g," "));
+  const p1=$("ewPw1").value,p2=$("ewPw2").value,pass=$("ewPass").value;
+  const v=KatWallet.validateMnemonic(m);
+  if(!(v===true||(v&&v.valid))||![12,24].includes(m.split(" ").length))
+    return banner("Recovery words invalid (12 or 24 BIP39 words).",true);
   if(p1.length<8)return banner("Password needs 8+ characters.",true);
   if(p1!==p2)return banner("Passwords don't match.",true);
-  try{const vault=await KatWallet.vaultEncrypt(JSON.stringify({m,p:""}),p1);
-    store.set(EW_KEY,vault);
-    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
-    ewGenMnemonic=null;$("ewWords").value="";$("ewPw1").value=$("ewPw2").value="";
+  try{ewName=$("ewName").value.trim()||"Account 1";
+    const vault=await KatWallet.vaultEncrypt(JSON.stringify({m,p:pass,name:ewName}),p1);
+    store.set(EW_KEY,vault);try{localStorage.removeItem(EW_SCAN_KEY)}catch(e){}
+    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
+    ewAddrType="p2tr";
+    ewGenMnemonic=null;$("ewWords").value="";$("ewPass").value="";$("ewPw1").value=$("ewPw2").value="";
     $("ewGenOut").style.display="none";ewShow("ewMain");await ewRender();
     banner("Extension wallet ready — own vault, testnet. Your written words are the only recovery.");
   }catch(e){banner("Extension wallet creation failed: "+e.message,true)}};
 $("ewUnlockBtn").onclick=async()=>{
   try{const raw=await KatWallet.vaultDecrypt(store.get(EW_KEY,null),$("ewPwUnlock").value);
-    let m=raw;try{const o=JSON.parse(raw);if(o&&o.m)m=o.m}catch(e){}
-    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
+    let m=raw,pass="";try{const o=JSON.parse(raw);
+      if(o&&o.m){m=o.m;pass=o.p||"";ewName=o.name||"Account 1"}}catch(e){}
+    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
+    ewAddrType="p2tr"; /* launch Taproot */
     $("ewPwUnlock").value="";ewShow("ewMain");await ewRender();
   }catch(e){banner("Unlock failed — wrong password.",true)}};
 $("ewLockBtn").onclick=()=>{ewWallet=null;walletConnected=null;refreshWallet();
   ewRefreshHome();banner("Extension wallet locked.")};
-$("ewCopyBtn").onclick=()=>{if(ewWallet)kwCopy(ewWallet.addressEntry("p2wpkh",0,0).address)};
-$("ewRefreshBtn").onclick=ewRender;
-$("ewSendBtn").onclick=async()=>{
+$("ewRefreshBtn").onclick=()=>ewRender();
+$("ewSendGo").onclick=async()=>{
   if(current&&currentVerdict!=="verified")
     return banner("Send blocked: this name is not VERIFIED. Send from Home or a VERIFIED site.",true);
   if(!ewWallet)return banner("Unlock the extension wallet first.",true);
   const to=$("ewTo").value.trim(),amt=parseKatAmount($("ewAmt").value);
   if(!to.startsWith("tkat1")||!amt)
     return banner("Enter a tkat1… testnet address and a positive amount.",true);
+  const custom=parseFloat($("ewFeeCustom").value),feeRate=custom>0?custom:ewFeeRate;
   if(!confirm("Send "+fmtKat(amt)+" tKAT ("+fmtKatoshi(amt)+") to "+to+
-    " from the extension wallet at 1 Katoshi/vB? Protected UTXOs stay untouched."))return;
-  try{const entries=[ewWallet.addressEntry("p2wpkh",0,0),
-      ewWallet.addressEntry("p2tr",0,0)];
+    " from the extension wallet at "+feeRate+" Katoshi/vB? Change to "+ewTypeName()+
+    ". Protected UTXOs stay untouched."))return;
+  try{const entries=ewAllEntries();
     let utxos=[];const protectedSet=new Set();
     for(const e of entries){const d=await biFetchAddress(e.address);
       if(d._conflict)throw new Error("gateways disagree — send blocked");
@@ -1246,12 +1420,42 @@ $("ewSendBtn").onclick=async()=>{
         else utxos.push({txid:u.txid,vout:u.vout,value:u.valueSat??u.value,
           address:e.address,type:e.type,path:e.path});}}
     const built=ewWallet.buildSend({utxos,toAddress:to,amountSats:amt,
-      feeRateSatVb:1,protectedSet});
+      feeRateSatVb:feeRate,protectedSet,changeType:ewAddrType});
     const res=await kwBroadcast(KatWallet.bytesToHex(built.tx));
     $("ewNote").textContent=res.ok?"Broadcast ✓ txid "+(res.txid||built.txid||""):
       "Signed locally, broadcast refused ("+res.status+"). Nothing sent.";
     if(res.ok)await ewRender();
   }catch(e){$("ewNote").textContent="Send failed closed: "+e.message}};
+document.querySelectorAll("[data-ewaddr]").forEach(b=>b.onclick=()=>{
+  ewAddrType=b.dataset.ewaddr;ewSyncAddrType();if(ewWallet)ewRender()});
+document.querySelectorAll("#ewNav button").forEach(b=>b.onclick=()=>ewView(b.dataset.ewview));
+document.querySelectorAll("[data-ewback]").forEach(b=>b.onclick=()=>ewView("ewViewHome"));
+$("ewSendBtn").onclick=()=>ewView("ewViewSend");
+$("ewRecvBtn").onclick=()=>ewView("ewViewReceive");
+$("ewAcctBtn").onclick=()=>ewView("ewViewSettings");
+$("ewBuyBtn").onclick=()=>{ewView("ewViewBuy");
+  $("ewBuyList").innerHTML="<p><small>Market listings settle in the Web Wallet; faucet above pays this extension wallet directly.</small></p>"};
+$("ewSwapBtn").onclick=()=>{ewView("ewViewSwap");
+  $("ewSwapList").innerHTML="<p><small>Open Web Wallet → Swap for live listings. No fake liquidity here.</small></p>"};
+document.querySelectorAll("#ewFeeBtns button").forEach(b=>b.onclick=()=>{
+  ewFeeRate=Number(b.dataset.ewfee);$("ewFeeCustom").value="";
+  document.querySelectorAll("#ewFeeBtns button").forEach(x=>x.className=x===b?"on":"")});
+$("ewAmt").addEventListener("input",()=>{const sat=parseKatAmount($("ewAmt").value);
+  $("ewAmtKat").textContent=sat?("= "+fmtKatoshi(sat)):""});
+$("ewSwapAmt").addEventListener("input",()=>{const sat=parseKatAmount($("ewSwapAmt").value);
+  $("ewSwapQuote").textContent=sat?("You pay "+fmtKat(sat)+" KAT"):""});
+$("ewRescan").onclick=()=>{try{localStorage.removeItem(EW_SCAN_KEY)}catch(e){}ewScanPaths(true)};
+$("ewFaucetBtn").onclick=async()=>{if(!ewWallet)return;
+  const addr=ewPrimaryEntry().address;
+  $("ewFaucetNote").textContent="Claiming testnet KAT for "+addr.slice(0,14)+"…";
+  try{const r=await fetch(GATEWAYS[0].base+"/faucet/claim",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({address:addr})});
+    const d=await r.json().catch(()=>({}));
+    $("ewFaucetNote").textContent=r.ok?("Faucet sent ✓ "+(d.txid||"")+" — Refresh in a minute.")
+      :"Faucet refused ("+r.status+(d.error?": "+d.error:"")+"). Address copied.";
+    if(!r.ok)kwCopy(addr);
+  }catch(e){$("ewFaucetNote").textContent="Faucet unreachable — address copied.";kwCopy(addr)}
+  setTimeout(()=>ewRender(),4000)};
 renderExtensions();
 
 /* ---- built-in web wallet (testnet, encrypted local vault) ---- */
@@ -1264,15 +1468,26 @@ function kwWallets(){let w=store.get(BI_WALLETS_KEY,null);
   return w}
 function kwActiveWallet(){const w=kwWallets(),id=store.get("kati.activeWalletId",null);
   return w.find(x=>x.id===id)||w[0]||null}
+let kwAddrType="p2tr"; /* launch Taproot every time (Ivan) */
 let biWallet=null, biPendingMnemonic=null, biPendingPassphrase="", biConfirmPos=[], biFeeRate=1, biDatas=[];
 let biScan={found:[],complete:false,running:false,scanned:0,total:0,errors:0,deep:false};
 const BI_SCAN_KEY="kati.scan.v1";
 const kwAccounts=()=>store.get("kati.accounts",[{name:"Account 1",index:0}]);
 const kwActive=()=>{const a=kwAccounts(),i=store.get("kati.activeAccount",0);
   return a[Math.min(i,a.length-1)]||a[0]};
-const kwAddrs=()=>{const a=kwActive().index; /* index = BIP account' (0 = canonical first account) */
-  return[biWallet.addressEntry("p2wpkh",0,0,{account:a}),
-         biWallet.addressEntry("p2tr",0,0,{account:a})]};
+const kwAddrs=()=>{const a=kwActive().index;
+  return[biWallet.addressEntry("p2tr",0,0,{account:a}),
+         biWallet.addressEntry("p2wpkh",0,0,{account:a})]};
+const kwTypeName=()=>kwAddrType==="p2tr"?"Taproot":"SegWit";
+const kwPrimaryEntry=()=>biWallet.addressEntry(kwAddrType,0,0,{account:kwActive().index});
+function kwSyncAddrType(){document.querySelectorAll("[data-kwaddr]").forEach(b=>
+  b.className=b.dataset.kwaddr===kwAddrType?"on":"");
+  const ct=$("kwCardTaproot"),cs=$("kwCardSegwit");
+  if(ct)ct.className="kwCard"+(kwAddrType==="p2tr"?" primary":"");
+  if(cs)cs.className="kwCard"+(kwAddrType==="p2wpkh"?" primary":"");
+  if(ct&&cs&&ct.parentElement===cs.parentElement){
+    const first=kwAddrType==="p2tr"?ct:cs,second=kwAddrType==="p2tr"?cs:ct;
+    first.parentElement.insertBefore(first,second)}}
 const kwFingerprint=()=>biWallet?biWallet.addressEntry("p2wpkh",0,0).address:"";
 function kwScanCache(){const c=store.get(BI_SCAN_KEY,null);
   return(c&&c.fp===kwFingerprint())?c:null}
@@ -1408,12 +1623,13 @@ function kwAssetCard(ico,title,sub,right,rightSub){
 }
 async function kwRefresh(afterScan){
   if(!biWallet)return;
-  const acct=kwActive(),[pay,tr]=kwAddrs();
+  const acct=kwActive(),[tr,pay]=kwAddrs();kwSyncAddrType();
   const found=kwFoundEntries();
   const entries=[];const seenAddr=new Set();
   for(const e of[pay,tr,...found])if(!seenAddr.has(e.address)){seenAddr.add(e.address);entries.push(e)}
   $("kwAcctName").textContent=acct.name;
-  $("kwAcctAddr").textContent=pay.address.slice(0,10)+"…"+pay.address.slice(-6);
+  const prim=kwPrimaryEntry();
+  $("kwAcctAddr").textContent=kwTypeName()+" · "+prim.address.slice(0,10)+"…"+prim.address.slice(-6);
   $("biAddr").textContent=pay.address;$("biAddrTr").textContent=tr.address;
   $("biBalance").textContent="…";$("kwKatoshi").textContent="checking gateways…";
   let datas=[],fetchFailed=false,conflict=false,sources=0;
@@ -1597,7 +1813,7 @@ $("biPwGo").onclick=async()=>{
     store.set(BI_WALLETS_KEY,wallets);store.set("kati.activeWalletId",wid);
     try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
     biWallet=new KatWallet.Wallet({mnemonic:biPendingMnemonic,network:"katTest",
-      passphrase:biPendingPassphrase||""});
+      passphrase:biPendingPassphrase||""});kwAddrType="p2tr";
     biPendingMnemonic=null;biPendingPassphrase="";$("biPw1").value=$("biPw2").value="";
     try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
     store.set("kati.accounts",[{name:wname,index:0}]);
@@ -1612,7 +1828,7 @@ $("biUnlockGo").onclick=async()=>{
     const vault=kwActiveWallet().vault;
     const raw=await KatWallet.vaultDecrypt(vault,$("biPwUnlock").value);
     let m=raw,pass="";try{const o=JSON.parse(raw);if(o&&o.m){m=o.m;pass=o.p||""}}catch(e){}
-    biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
+    biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});kwAddrType="p2tr";
     $("biPwUnlock").value="";await biOpenMain();
   }catch(e){banner("Unlock failed — wrong password.",true)}
 };
@@ -1633,6 +1849,8 @@ function kwShowQr(addr){
 }
 $("kwQrBtn1").onclick=()=>kwShowQr($("biAddr").textContent);
 $("kwQrBtn2").onclick=()=>kwShowQr($("biAddrTr").textContent);
+document.querySelectorAll("[data-kwaddr]").forEach(b=>b.onclick=()=>{
+  kwAddrType=b.dataset.kwaddr;kwSyncAddrType();if(biWallet)kwRefresh()});
 $("kwSendBtn").onclick=()=>kwView("kwViewSend");
 $("kwRecvBtn").onclick=()=>kwView("kwViewReceive");
 document.querySelectorAll("[data-kwback]").forEach(b=>b.onclick=()=>kwView("kwViewHome"));
@@ -1659,7 +1877,7 @@ $("kwAcctBtn").onclick=()=>{
     const row=document.createElement("button");row.className="kwCard";
     const av=document.createElement("span");av.className="kwAva";
     const m=document.createElement("span");
-    const pay=biWallet.addressEntry("p2wpkh",0,0,{account:a.index}).address;
+    const pay=biWallet.addressEntry(kwAddrType,0,0,{account:a.index}).address;
     m.innerHTML="<b></b><small>"+pay.slice(0,10)+"…"+pay.slice(-6)+"</small>";
     m.querySelector("b").textContent=a.name+(i===store.get("kati.activeAccount",0)?" ✓":"");
     row.append(av,m);
@@ -1721,7 +1939,7 @@ $("biSendBtn").onclick=async()=>{
         else utxos.push(rec);
       }}
     const built=biWallet.buildSend({utxos,toAddress:to,amountSats:amt,
-      feeRateSatVb:feeRate,protectedSet});
+      feeRateSatVb:feeRate,protectedSet,changeType:kwAddrType});
     const res=await kwBroadcast(KatWallet.bytesToHex(built.tx));
     if(res.ok){
       const txid=res.txid||built.txid||"";
@@ -1792,7 +2010,7 @@ $("kwSwapAmt").addEventListener("input",()=>{
   $("kwSwapQuote").textContent=sat?("You pay "+fmtKat(sat)+" KAT — listings at or under this are enabled below."):"";
   kwRenderMarket("kwSwapList",sat)});
 $("kwFaucetBtn").onclick=async()=>{
-  const addr=kwAddrs()[0].address;
+  const addr=kwPrimaryEntry().address;
   $("kwFaucetNote").textContent="Claiming testnet KAT for "+addr.slice(0,14)+"…";
   try{const r=await fetch(GATEWAYS[0].base+"/faucet/claim",{method:"POST",
       headers:{"Content-Type":"application/json"},body:JSON.stringify({address:addr})});

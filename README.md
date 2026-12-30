@@ -51,23 +51,14 @@ behind the Inspect button.
    sent. Testnet `tkat` only, protected UTXOs never spent as plain KAT,
    signing blocked on DEGRADED/CONFLICT. Sites in the sandbox still get no
    wallet/storage/network access either way.
-   **KATINET-native extensions (2026-12-29):** the 🧩 Extensions button
-   (top bar) and the wallet Settings entry open the extension manager.
-   KAT Wallet installs **inside KATINET** — Install → permission prompt →
-   done, no Chrome/zip/load-unpacked. Enable/disable/remove and per-
-   permission revoke live in the manager. Extension UI runs in a sandboxed
-   iframe (`allow-scripts` only, CSP `connect-src 'none'`, opaque origin)
-   and talks to KATINET only through a nonce-checked postMessage bridge
-   (`extensions.js`): account sharing and send requests each need fresh
-   user approval, signing always happens in the built-in Web Wallet, and
-   extensions never see a seed/password/vault. Honest limit: only
-   first-party catalog extensions shipped with KATINET can install — a web
-   page cannot safely run arbitrary third-party extension code.
-   The separate Chrome-format extension zip (SHA-256 `ae4eefe8…bae51`,
-   testnet/pre-audit, no real funds) remains as a collapsed optional note
-   for other websites; inside KATINET it is never needed. Wallet connect
-   is blocked on DEGRADED/CONFLICT names. Store
-   listing + final icon are future work.
+   **KATINET extensions (2026-12-29):** nothing is preinstalled or
+   prepped — the Extensions tab starts empty, no catalog wallet. The user
+   imports an extension folder (Manage extensions → Developer mode →
+   Load unpacked → select folder with `manifest.json`). Importing the KAT
+   wallet extension folder adds its native wallet panel (own encrypted
+   vault, separate from Web Wallet); other unpacked code runs sandboxed
+   (`allow-scripts`, CSP `connect-src 'none'`, bridge-only, permission
+   prompt, never seed/password/vault).
 
 ## Run / test
 - Open `index.html` from an allowed origin (portal origin today;
@@ -138,3 +129,20 @@ Unpacked code runs only in a sandboxed iframe (`allow-scripts`, CSP
 bridge-only with permission prompt. The KAT Wallet extension is standalone
 with its own encrypted vault/unlock, independent of the built-in Web
 Wallet — the user chooses which to open.
+
+## Extension wallet parity + Taproot-first (2026-12-29)
+- Extensions start empty; user imports the extension folder. A KAT wallet
+  folder (manifest name/description or `katinetKind:"kat-wallet"`) opens
+  the native wallet panel; legacy prepped catalog install is dropped.
+- Extension wallet matches the Web Wallet clean-room mobile layout:
+  account header, total Spendable KAT/Katoshi (no fake USD),
+  Send/Receive/Swap/Buy, asset cards, Receive QR/copy, Activity,
+  Collectibles, Settings, bottom nav.
+- Both wallets launch on **Taproot** every time, with a Taproot/SegWit
+  switch; selected type drives primary/receive/faucet/bridge address and
+  send change. Balance/send still include both types + scanned paths.
+- Extension import: 12/24 words + optional BIP39 passphrase, then the
+  same all-paths read-only scan as the Web Wallet (canonical coin 1'
+  BIP84/86 accounts 0–4 gap 20, legacy 3001'/314'/0', BIP44/49), found
+  paths included in balance/send, protected UTXOs never spent.
+- Tests 363/363.

@@ -85,7 +85,7 @@ assert.ok(html.includes('network:"katTest"')); n++;
 
 // security posture assertions (source-level)
 const src=html;
-const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","isKatordinalsWallet","Install in KATINET","🧩 Extensions","extPermModal","validateBridgeMessage","extensions.js"];
+const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","isKatordinalsWallet","🧩 Extensions","extPermModal","validateBridgeMessage","extensions.js"];
 assert.ok(!src.includes("chrome://extensions"),"chrome instructions must not be primary"); n++;
 must.forEach(x=>{assert(src.includes(x),"missing "+x);n++;});
 const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","privateKey"];
@@ -99,13 +99,13 @@ eq(walletButtonState(null,false,null,false).state,"not-installed");
 eq(walletButtonState({},false,null,false).state,"installed");
 eq(walletButtonState({},false,"degraded",true).state,"blocked");
 eq(walletButtonState({},true,"degraded",true).state,"connected");
-assert.ok(html.includes("katordinals-wallet-extension.zip")); n++;
+assert.ok(!html.includes("Get KAT Wallet")); n++;
 assert.ok(html.includes("frame-src blob: data: https://8ie8ieengine.xyz;")); n++;
 assert.ok(!/frame-src[^"]*\*/.test(html)); n++;
 assert.ok(html.includes("only traditional domain allowed")); n++;
 assert.ok(html.includes("Traditional web search is not used here")); n++;
 assert.ok(html.includes('parseAddress(n).kind==="name"')); n++;
-assert.ok(html.includes("ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51")); n++;
+assert.ok(!html.includes("walletPanel")); n++;
 
 // KATI web wallet UI (Ivan 2026-12-29): Spendable KAT/Katoshi, no fake USD
 eq(fmtKat(7398769000),"73.98769"); eq(fmtKat(100000000),"1.0"); eq(fmtKat(1),"0.00000001");
@@ -163,7 +163,7 @@ assert.ok(!/Total Balance USD|\$[0-9]/.test(html.split("builtInPanel")[1].split(
 
 // KATINET-native extension install (Ivan 2026-12-29): inside KATINET first,
 // Chrome-format zip only as a collapsed optional note
-for(const x of ["Install in KATINET","no Chrome, no zip","Optional: desktop Chrome"])
+for(const x of ["Nothing is preinstalled","Load unpacked","select the extension folder"])
   {assert.ok(html.includes(x),"missing "+x);n++;}
 assert.ok(!html.includes("kwCopyChrome")&&!html.includes("kwDetectTick")); n++;
 // imported-seed funds scan (Ivan 2026-12-29: imported testnet seed showed no funds)
@@ -231,32 +231,37 @@ assert.ok(!/localStorage.setItem\([^)]*(mnemonic|passphrase)/i.test(html)); n++;
 // inside KATINET, permission-gated sandboxed bridge, no Chrome primary flow
 const KatExt = require("../extensions.js");
 const extSrc = fs.readFileSync(__dirname + "/../extensions.js", "utf8");
-eq(KatExt.EXT_CATALOG.length, 1);
-eq(KatExt.EXT_CATALOG[0].id, "kat-wallet");
+eq(KatExt.EXT_CATALOG.length, 0); /* empty start: no preinstalled wallet */
+eq(KatExt.extAllEntries(null).length, 0);
 let es = KatExt.sanitizeExtState(null);
 eq(KatExt.extEnabledCount(es), 0);
 eq(KatExt.extInstall(es, "nope", ["account"]), null);
-eq(KatExt.extInstall(es, "kat-wallet", []), null); // no permission, no install
-es = KatExt.extInstall(es, "kat-wallet", ["account","balance","sign-request","panel","evil"], 123);
-eq(es.installed["kat-wallet"].enabled, true);
-eq(es.installed["kat-wallet"].permissions.includes("evil"), false);
-eq(KatExt.extCan(es, "kat-wallet", "account"), true);
-eq(KatExt.extCan(es, "kat-wallet", "evil"), false);
-es = KatExt.extSetEnabled(es, "kat-wallet", false);
-eq(KatExt.extCan(es, "kat-wallet", "account"), false); // disabled = bridge closed
-es = KatExt.extSetEnabled(es, "kat-wallet", true);
-es = KatExt.extRevokePermission(es, "kat-wallet", "sign-request");
-eq(KatExt.extCan(es, "kat-wallet", "sign-request"), false);
-eq(KatExt.extCan(es, "kat-wallet", "account"), true);
+const kwm = KatExt.validateExtManifest(
+  {name:"KAT Wallet",version:"1.0.0",description:"Killah Audio Tools wallet",
+   action:{default_popup:"popup.html"}}, {"popup.html":"<h1>w</h1>"});
+eq(kwm.ok,true); eq(kwm.entry.kind,"kat-wallet"); eq(kwm.entry.id,"local-kat-wallet");
+eq(KatExt.isKatWalletManifest({name:"My Tool",description:"d"}),false);
+eq(KatExt.extInstall(es, kwm.entry.id, [], 1, kwm.entry), null);
+es = KatExt.extInstall(es, kwm.entry.id,
+  ["account","balance","sign-request","panel","evil"], 123, kwm.entry);
+eq(es.installed["local-kat-wallet"].enabled, true);
+eq(es.installed["local-kat-wallet"].permissions.includes("evil"), false);
+eq(KatExt.extCan(es, "local-kat-wallet", "account"), true);
+eq(KatExt.extCan(es, "local-kat-wallet", "evil"), false);
+es = KatExt.extSetEnabled(es, "local-kat-wallet", false);
+eq(KatExt.extCan(es, "local-kat-wallet", "account"), false); // disabled = bridge closed
+es = KatExt.extSetEnabled(es, "local-kat-wallet", true);
+es = KatExt.extRevokePermission(es, "local-kat-wallet", "sign-request");
+eq(KatExt.extCan(es, "local-kat-wallet", "sign-request"), false);
+eq(KatExt.extCan(es, "local-kat-wallet", "account"), true);
 // tampered stored state is sanitized: unknown ids/permissions dropped
 const tampered = KatExt.sanitizeExtState({installed:{
   "kat-wallet":{enabled:true,permissions:["account","root"]},
   "evil-ext":{enabled:true,permissions:["account"]}}});
-eq(Object.keys(tampered.installed), ["kat-wallet"]);
-eq(tampered.installed["kat-wallet"].permissions, ["account"]);
-es = KatExt.extRemove(es, "kat-wallet");
+eq(Object.keys(tampered.installed), []); /* legacy prepped catalog wallet dropped */
+es = KatExt.extRemove(es, "local-kat-wallet");
 eq(KatExt.extEnabledCount(es), 0);
-eq(KatExt.extRemove(es, "kat-wallet"), null);
+eq(KatExt.extRemove(es, "local-kat-wallet"), null);
 // bridge validation: nonce, envelope, method allowlist, sign params
 const nonce = "nTest123";
 eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"getAccount"}, nonce).ok, true);
@@ -296,7 +301,7 @@ eq(KatExt.validateExtManifest(null,{}).ok,false);
 let ls = KatExt.extInstall(null, vm.entry.id, vm.entry.permissions, 1,
   {...vm.entry, html:"<h1>x</h1>"});
 eq(KatExt.extCan(ls,"local-my-tool","account"),true);
-eq(KatExt.extAllEntries(ls).length,2);
+eq(KatExt.extAllEntries(ls).length,1);
 eq(KatExt.extEntry(ls,"local-my-tool").name,"My Tool");
 ls = KatExt.extSetFlag(ls,"local-my-tool","allowPrivate",true);
 eq(ls.installed["local-my-tool"].allowPrivate,true);
@@ -309,10 +314,10 @@ assert.ok(!/mnemonic|privateKey|vault/i.test(JSON.stringify(pack))); n++;
 eq(KatExt.validateExtPack({katinetExtPack:2}).ok,false);
 eq(KatExt.extVersionCmp("1.0.0","1.0.1"),-1);
 eq(KatExt.extVersionCmp("2.0","1.9.9"),1); eq(KatExt.extVersionCmp("1.2","1.2.0"),0);
-let us = KatExt.extInstall(null,"kat-wallet",["panel"],1);
-us.installed["kat-wallet"].version="0.9.0"; /* older than catalog 1.0.0 */
-eq(KatExt.extUpdateCheck(us)["kat-wallet"].updateAvailable,true);
-eq(KatExt.extFilterList(KatExt.extAllEntries(us),us,"updates","").map(e=>e.id),["kat-wallet"]);
+let us = KatExt.extInstall(null,kwm.entry.id,["panel"],1,kwm.entry);
+us.installed[kwm.entry.id].updateVersion="1.1.0";
+eq(KatExt.extUpdateCheck(us)[kwm.entry.id].updateAvailable,true);
+eq(KatExt.extFilterList(KatExt.extAllEntries(us),us,"updates","").map(e=>e.id),[kwm.entry.id]);
 eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"development","").map(e=>e.id),["local-my-tool"]);
 eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"enabled","my").length,1);
 eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"disabled","").length,0);
@@ -357,4 +362,14 @@ assert.ok(!html.includes("pick a .zip")); n++;
 assert.ok(html.includes("select the extension folder that contains manifest.json")); n++;
 assert.ok(html.includes('parts.length===2&&parts[1]==="manifest.json"')); n++;
 
+/* Taproot-first + SegWit switch, both wallets (Ivan 2026-12-29) */
+for(const x of ['let ewAddrType="p2tr"','let kwAddrType="p2tr"',"data-ewaddr","data-kwaddr",
+  "Taproot","SegWit","ewPrimaryEntry","kwPrimaryEntry","changeType:ewAddrType",
+  "changeType:kwAddrType","ewScanPaths","kati.extScan.v1","ewPass","ewViewHome",
+  "ewViewReceive","ewViewActivity","ewViewCollect","ewViewSettings","ewAssets",
+  "TOTAL SPENDABLE","derivationScanPlan"])
+  {assert.ok(html.includes(x),"missing addr "+x);n++;}
+assert.ok(html.indexOf('data-ewaddr="p2tr"')<html.indexOf('data-ewaddr="p2wpkh"'));n++;
+assert.ok(html.indexOf('data-kwaddr="p2tr"')<html.indexOf('data-kwaddr="p2wpkh"'));n++;
+assert.ok(!html.includes("Get KAT Wallet")&&!html.includes("Install in KATINET"));n++;
 console.log("KATI tests PASS", n + "/" + n);

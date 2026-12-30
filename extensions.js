@@ -6,15 +6,20 @@
  * network, no storage, no parent DOM). It can only talk to KATINET through
  * the postMessage bridge below, every call is permission-gated, and account
  * sharing / signing always needs a fresh user approval in KATINET itself.
- * Sandboxed extension code never sees a seed, password, or vault. The
- * catalog KAT Wallet is a standalone native panel with its OWN encrypted
- * vault/unlock (separate from the Web Wallet — user chooses either).
- * Unpacked third-party code runs only in the sandboxed iframe. */
-const EXT_CATALOG=[
- {id:"kat-wallet",name:"KAT Wallet",version:"1.0.0",icon:"K",
-  desc:"Your KAT wallet inside KATINET: connect, see your receive address and balance, and request a send — you approve every request in KATINET, signing happens in the built-in Web Wallet.",
-  permissions:["account","balance","sign-request","panel"]},
-];
+ * Sandboxed extension code never sees a seed, password, or vault.
+ * NOTHING is preinstalled (Ivan 2026-12-29): the Extensions tab starts
+ * empty and the user imports an extension folder via Load unpacked.
+ * If that folder is the KAT wallet extension, KATINET opens its native
+ * wallet panel (own encrypted vault, separate from the Web Wallet).
+ * Other unpacked code runs only in the sandboxed iframe. */
+const EXT_CATALOG=[]; /* empty on purpose: no preinstalled/prepped wallets */
+function isKatWalletManifest(manifest){
+  if(!manifest||typeof manifest!=="object")return false;
+  if(manifest.katinetKind==="kat-wallet")return true;
+  const text=String(manifest.name||"")+" "+String(manifest.description||"");
+  return /\b(katordinals|killah audio tools|kat)\b[^.]*\bwallet\b/i.test(text)||
+    /\bwallet\b[^.]*\b(katordinals|killah audio tools|kat)\b/i.test(text);
+}
 const EXT_PERMISSION_TEXT={
  "account":"See your KAT receive address (only after you approve each connect)",
  "balance":"See your spendable testnet KAT balance",
@@ -40,6 +45,7 @@ function sanitizeExtState(raw){
         version:/^\d+(\.\d+){0,3}$/.test(e.version)?e.version:"0.0.1",
         icon:String(e.icon||e.name[0]||"E").slice(0,2).toUpperCase(),
         desc:String(e.desc||"").slice(0,240),permissions:perms,local:true,
+        kind:e.kind==="kat-wallet"?"kat-wallet":null,
         entryHtml:typeof e.entryHtml==="string"?e.entryHtml.slice(0,120):null,
         html:typeof e.html==="string"&&e.html.length<=262144?e.html:null};
     }
@@ -60,7 +66,7 @@ function sanitizeExtState(raw){
 }
 function extAllEntries(state){
   const s=sanitizeExtState(state);
-  return [...EXT_CATALOG,...Object.values(s.local)];
+  return Object.values(s.local);
 }
 function extEntry(state,id){
   return extCatalogEntry(id)||sanitizeExtState(state).local[id]||null;
@@ -175,7 +181,7 @@ function extRuntimeDoc(nonce){
   "$(\"openWallet\").onclick=function(){call(\"openWebWallet\")};"+
   "call(\"ready\");<\/script></body></html>";
 }
-const KatExt={EXT_CATALOG,EXT_PERMISSION_TEXT,EXT_BRIDGE_METHODS,extCatalogEntry,
+const KatExt={EXT_CATALOG,isKatWalletManifest,EXT_PERMISSION_TEXT,EXT_BRIDGE_METHODS,extCatalogEntry,
   sanitizeExtState,extInstall,extSetEnabled,extRemove,extRevokePermission,
   extCan,extEnabledCount,extAllEntries,extEntry,extSetFlag,validateBridgeMessage,extRuntimeDoc};
 if(typeof module!=="undefined"&&module.exports)module.exports=KatExt;
@@ -218,9 +224,11 @@ function validateExtManifest(manifest,files){
   for(const w of wanted){const hit=fileNames.find(f=>f===w||f.endsWith("/"+w));
     if(hit){entryHtml=hit;break}}
   const id="local-"+extSlug(manifest.katinetId||name);
+  const kind=isKatWalletManifest(manifest)?"kat-wallet":null;
+  if(kind)for(const p of EXT_ALL_PERMISSIONS)if(!perms.includes(p))perms.push(p);
   return{ok:true,droppedPermissions:dropped,entry:{id,name,version,
     icon:(name[0]||"E").toUpperCase(),desc:desc||"Unpacked extension (local, sandboxed).",
-    permissions:perms,local:true,entryHtml}};
+    permissions:perms,local:true,kind,entryHtml}};
 }
 /* Pack: export an installed/local extension as a portable JSON bundle.
  * Never includes keys/vaults/permissions grants. */
@@ -229,7 +237,7 @@ function packExtension(entry,files){
   return{katinetExtPack:1,packedAt:new Date().toISOString(),
     manifest:{name:entry.name,version:entry.version,description:entry.desc||"",
       katinetId:entry.id.replace(/^local-/,""),katinetPermissions:entry.permissions,
-      katinetEntry:entry.entryHtml||"popup.html"},
+      katinetEntry:entry.entryHtml||"popup.html",katinetKind:entry.kind||undefined},
     files:files||{}};
 }
 function validateExtPack(pack){
