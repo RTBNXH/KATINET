@@ -7,7 +7,11 @@ domain is live until then).
 
 KATINET is a browser for KAT dot-domains. Type `something.kat`,
 `something.nexthustle`, `something.kom` (live testnet registry TLDs:
-`.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise`) and the
+`.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise
+.hiphop .rap .rnb .music .video .movie .sexy .kati .katinet .katinternet
+.audio .cooperation .katordi .k .r` — 23 namespaces; `.rnb` is R&B,
+`.r&b` is invalid (`&` is not a label character) and is rejected with a
+hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
 behind the Inspect button.
 

@@ -129,7 +129,11 @@ on DEGRADED/CONFLICT names. Extension wallet above is the stronger option.</smal
 <script>
 "use strict";
 /* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
-const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals"];
+const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals",
+ "hiphop","rap","rnb","music","video","movie","sexy","kati","katinet","katinternet",
+ "audio","cooperation","katordi","k","r"]; /* Ivan 2026-12-29 batch; testnet registry only, not ICANN/DNS */
+const TLD_DISPLAY={rnb:".rnb (R&B)",nexthustle:".NextHustle"};
+const tldDisplay=t=>TLD_DISPLAY[t]||("."+t);
 const GATEWAYS=[
  {id:"gateway", base:"https://gateway.8ie8ieengine.xyz", witness:false},
  {id:"gateway2",base:"https://gateway2.8ie8ieengine.xyz",witness:true,pubkey:"de61b69009e0e3f63ff15b90df22b7123809be73f6abbbaa4560f1370a4d8433"},
@@ -148,6 +152,8 @@ function parseAddress(raw){
   const slash=s.indexOf("/"); const host=(slash<0?s:s.slice(0,slash)).replace(/\.$/,"");
   const path=slash<0?"":s.slice(slash);
   if(/\s/.test(host))return{kind:"search",q:raw.trim()};
+  if(host.endsWith(".r&b"))return{kind:"unknown-tld",name:host,tld:"r&b",
+    hint:".r&b is not a valid name suffix: & is not allowed in a label. R&B names use .rnb (displayed .rnb (R&B))."};
   const m=host.match(/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.([a-z0-9]+)$/);
   if(!m)return{kind:"search",q:raw.trim()};
   if(!TLDS.includes(m[2]))return{kind:"unknown-tld",name:host,tld:m[2]};
@@ -205,7 +211,7 @@ function walletButtonState(provider,connected,verdict,onSite){
   return{label:"Get KAT Wallet",state:"not-installed"};
 }
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,GATEWAYS,CSP};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP};
 }
 
 /* ---- browser shell ---- */
@@ -301,7 +307,7 @@ function navigate(raw,push=true){
   if(p.kind==="home")return showHome();
   if(p.kind==="name")return resolveName(p.name);
   if(p.kind==="unknown-tld"){showHomeKeepBadge();badge("UNKNOWN TLD","b-degraded");
-    banner("."+p.tld+" is not a KAT TLD yet (live: "+TLDS.map(t=>"."+t).join(" ")+"). Searching instead…");
+    banner(p.hint||("."+p.tld+" is not a KAT TLD yet (live: "+TLDS.map(tldDisplay).join(" ")+"). Searching instead…"));
     return search(p.name)}
   return search(p.q);
 }

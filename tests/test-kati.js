@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState } = m.exports;
+const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay } = m.exports;
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
 // parser
@@ -15,6 +15,14 @@ eq(parseAddress("x.8ie").kind, "name"); eq(parseAddress("x.kom").kind, "name");
 eq(parseAddress("x.rom").kind, "name"); eq(parseAddress("x.company").kind, "name");
 eq(parseAddress("x.enterprise").kind, "name"); eq(parseAddress("x.katordinals").kind, "name");
 eq(parseAddress("x.com").kind, "unknown-tld");
+// Ivan 2026-12-29 claimable batch (testnet registry, not ICANN/DNS)
+for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
+  "katinet","katinternet","audio","cooperation","katordi","k","r"])
+  eq(parseAddress("alice." + tld).kind, "name", tld);
+eq(TLDS.length, 23); eq(new Set(TLDS).size, 23);
+eq(tldDisplay("rnb"), ".rnb (R&B)");
+eq(parseAddress("alice.r&b").kind, "unknown-tld");
+eq(parseAddress("alice.r&b").hint.includes(".rnb"), true);
 eq(parseAddress("hello world").kind, "search");
 eq(parseAddress("").kind, "home");
 eq(parseAddress("-bad.kat").kind, "search");
