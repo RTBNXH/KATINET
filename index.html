@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KATINET — Katinternet (KATI) browser for KAT domains</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src blob: data: https://8ie8ieengine.xyz; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{--bg:#05050a;--bar:#0e0e17;--tile:#161622;--cyan:#35d6ff;--red:#e10600;--ink:#f2f2f5;--mute:#9b9ba6;--amber:#ffb703;--green:#2ee66b;color-scheme:dark}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}
 header{display:flex;gap:6px;align-items:center;padding:8px;background:var(--bar);border-bottom:2px solid var(--red);flex-wrap:wrap}
 button{background:var(--tile);color:var(--ink);border:1px solid #333;border-radius:8px;padding:8px 11px;cursor:pointer}
 button:disabled{opacity:.4;cursor:default}
@@ -16,11 +16,11 @@ button:disabled{opacity:.4;cursor:default}
 .b-conflict,.b-error{color:#ff5a52;border-color:var(--red)}.b-neutral{color:var(--mute)}
 #banner{display:none;padding:8px 12px;font-size:14px;background:#2a1d00;color:var(--amber)}
 #banner.err{background:#2a0505;color:#ff8a84}
-main{padding:16px;max-width:900px;margin:auto}
+main{padding:16px;max-width:900px;margin:0 auto;width:100%;overflow:auto;flex:1;min-height:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 .tile{background:var(--tile);border:1px solid #2a2a3a;border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%}
 .tile b{color:var(--cyan)}.tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
-#site{width:100%;height:calc(100vh - 120px);border:0;background:#fff;display:none}
+#site{width:100%;flex:1;min-height:0;border:0;background:#fff;display:none}
 #inspect{display:none;background:var(--bar);border-top:1px solid #333;padding:12px 16px;font-size:13px;white-space:pre-wrap;word-break:break-all}
 .panel{display:none}
 #walletPanel{background:var(--bar);border:1px solid #333;border-radius:12px;padding:14px;margin:14px 0}
@@ -33,7 +33,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <header>
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
 <button id="reload" title="Reload">⟳</button><button id="home" title="Home">⌂</button>
-<input id="addr" placeholder="name.kat  ·  name.nexthustle  ·  or search" autocomplete="off" spellcheck="false">
+<input id="addr" placeholder="name.kat  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
 <button id="walletBtn" title="KAT extension wallet (optional, no seed in KATINET)"><span aria-hidden="true">⬢</span> <span id="walletLabel">Get KAT Wallet</span></button>
@@ -42,7 +42,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <div id="banner"></div>
 <main id="homeView">
 <h1>KATI<i>NET</i></h1>
-<p><b>Katinternet</b> — KATI for short. Type a KAT domain, it opens full-screen like a normal web page.</p>
+<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 23 namespaces) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
 <p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b>
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <div class="tiles" id="tiles"></div>
@@ -121,7 +121,7 @@ on DEGRADED/CONFLICT names. Extension wallet above is the stronger option.</smal
 </div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
-<div class="panel" id="searchPanel"><h3>Search results</h3><ul id="searchList"></ul></div>
+<div class="panel" id="searchPanel"><h3>KAT name search (internal only)</h3><ul id="searchList"></ul></div>
 </main>
 <iframe id="site" sandbox="allow-scripts" title="KAT domain site"></iframe>
 <div id="inspect"></div>
@@ -145,19 +145,53 @@ const START=[["killahstore-20261225.kat","RTBNXH store (live testnet site)"],
 const CSP="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 /* ---- pure logic (tested in node) ---- */
+const TRADITIONAL_ALLOWED_HOST="8ie8ieengine.xyz"; /* Ivan: the ONLY traditional domain KATINET opens */
 function parseAddress(raw){
   if(typeof raw!=="string")return{kind:"search",q:""};
-  let s=raw.trim().toLowerCase(); if(!s)return{kind:"home"};
-  s=s.replace(/^(kati|kat):\/\//,"").replace(/^https?:\/\//,"");
-  const slash=s.indexOf("/"); const host=(slash<0?s:s.slice(0,slash)).replace(/\.$/,"");
-  const path=slash<0?"":s.slice(slash);
-  if(/\s/.test(host))return{kind:"search",q:raw.trim()};
-  if(host.endsWith(".r&b"))return{kind:"unknown-tld",name:host,tld:"r&b",
-    hint:".r&b is not a valid name suffix: & is not allowed in a label. R&B names use .rnb (displayed .rnb (R&B))."};
+  const input=raw.trim(); if(!input)return{kind:"home"};
+  if(/\s/.test(input))return{kind:"search",q:input};
+  let s=input.toLowerCase();
+  const scheme=s.match(/^([a-z][a-z0-9+.-]*):\/\//);
+  if(scheme){
+    if(!["kati","kat","http","https"].includes(scheme[1]))
+      return{kind:"blocked",reason:"scheme",host:"",searchQuery:"",
+        hint:"Blocked: KATINET only opens KAT names and "+TRADITIONAL_ALLOWED_HOST+". Other schemes never open here."};
+    s=s.slice(scheme[0].length);
+  }else if(/^[a-z][a-z0-9+.-]*:/.test(s)){
+    return{kind:"blocked",reason:"scheme",host:"",searchQuery:"",
+      hint:"Blocked: KATINET only opens KAT names and "+TRADITIONAL_ALLOWED_HOST+". Other schemes never open here."};
+  }
+  const cut=s.search(/[\/?#]/);
+  let host=(cut<0?s:s.slice(0,cut)).replace(/\.$/,"");
+  const path=cut<0?"":s.slice(cut);
+  if(!host||host.includes("@")||host.includes(":")||host.includes("[")||host.includes("]")||host.includes("%")||host.includes("_"))
+    return{kind:"blocked",reason:"host",host,searchQuery:host.split(".")[0].replace(/[^a-z0-9-]/g,""),
+      hint:"Blocked: that address form never opens in KATINET. Type a KAT name like name.kat, or "+TRADITIONAL_ALLOWED_HOST+"."};
+  if(host==="www."+TRADITIONAL_ALLOWED_HOST)host=TRADITIONAL_ALLOWED_HOST;
+  if(host===TRADITIONAL_ALLOWED_HOST)
+    return{kind:"traditional",host,path,url:"https://"+TRADITIONAL_ALLOWED_HOST+(path||"/")};
+  if(host.endsWith("."+TRADITIONAL_ALLOWED_HOST))
+    return{kind:"blocked",reason:"traditional-subdomain",host,searchQuery:"8ie8ieengine",
+      hint:"Blocked: only "+TRADITIONAL_ALLOWED_HOST+" itself opens here — its subdomains are internal services, not address-bar sites."};
+  if(host.endsWith(".r&b"))return{kind:"blocked",reason:"r-and-b",host,tld:"r&b",
+    searchQuery:host.slice(0,-4),
+    hint:".r&b is not a valid name suffix: & is not allowed in a label. R&B names use .rnb (displayed .rnb (R&B)). Nothing was opened."};
+  if(host.startsWith("www."))host=host.slice(4);
   const m=host.match(/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.([a-z0-9]+)$/);
-  if(!m)return{kind:"search",q:raw.trim()};
-  if(!TLDS.includes(m[2]))return{kind:"unknown-tld",name:host,tld:m[2]};
-  return{kind:"name",name:host,label:m[1],tld:m[2],path};
+  if(m&&TLDS.includes(m[2])&&!m[1].includes("--"))
+    return{kind:"name",name:host,label:m[1],tld:m[2],path};
+  if(host==="localhost"||path)
+    return{kind:"blocked",reason:"traditional",host,searchQuery:host,
+      hint:"Blocked: "+host+" is not a KAT name. KATINET opens KAT names and only one traditional domain: "+TRADITIONAL_ALLOWED_HOST+". Nothing was opened; KAT-name search results are below."};
+  if(host.includes(".")){
+    const tld=host.split(".").pop();
+    return{kind:"blocked",reason:TLDS.includes(tld)?"invalid-name":"traditional",host,tld,
+      searchQuery:host.split(".")[0],
+      hint:TLDS.includes(tld)
+        ?"Blocked: "+host+" is not a valid KAT name (label 1-63 chars, a-z 0-9 -, no leading/trailing/double hyphen). Nothing was opened."
+        :"Blocked: "+host+" is a traditional domain. KATINET opens KAT names ("+TLDS.map(tldDisplay).join(" ")+") and only one traditional domain: "+TRADITIONAL_ALLOWED_HOST+". Nothing was opened; KAT-name search results are below."};
+  }
+  return{kind:"search",q:input};
 }
 function extractSite(records){
   if(!records)return null; const s=records.site;
@@ -211,7 +245,7 @@ function walletButtonState(provider,connected,verdict,onSite){
   return{label:"Get KAT Wallet",state:"not-installed"};
 }
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST};
 }
 
 /* ---- browser shell ---- */
@@ -223,8 +257,10 @@ let navStack=[],navIdx=-1,current=null,lastInspect="",currentVerdict=null;
 function badge(text,cls){const b=$("badge");b.textContent=text;b.className=cls}
 function banner(msg,err){const b=$("banner");b.style.display=msg?"block":"none";
   b.textContent=msg||"";b.className=err?"err":""}
-function showHome(){$("site").style.display="none";$("homeView").style.display="block";
-  badge("TESTNET","b-neutral");banner("");current=null;currentVerdict=null}
+function showHome(){const f=$("site");f.style.display="none";f.removeAttribute("src");f.removeAttribute("srcdoc");
+  $("homeView").style.display="block";
+  badge("TESTNET","b-neutral");banner("");current=null;currentVerdict=null;
+  if(typeof refreshWallet==="function")refreshWallet()}
 async function fetchJSON(url,ms=6000){
   const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
   try{const r=await fetch(url,{signal:c.signal});clearTimeout(t);
@@ -259,9 +295,9 @@ async function resolveName(name){
       ?"DEGRADED: only one gateway confirmed this name. Site shown sandboxed; wallet actions blocked.":"");
     if(!a.site){banner(name+" is claimed but has no site record yet. Owner "+(a.owner||"?"));showHomeKeepBadge();return}
     if(a.site.length>2000000){badge("TOO LARGE","b-error");showHomeKeepBadge();banner(name+" site record exceeds 2 MB cap — not rendering.",true);return}
-    const f=$("site");f.srcdoc=injectCSP(a.site);
+    const f=$("site");f.removeAttribute("src");f.srcdoc=injectCSP(a.site);
     f.style.display="block";$("homeView").style.display="none";
-    pushHistory(name);
+    pushHistory(name);refreshWallet();
   }else if(res.verdict==="conflict"){
     badge("CONFLICT","b-conflict");showHomeKeepBadge();
     banner("CONFLICT: gateways disagree on owner/inscription/site for "+name+
@@ -288,17 +324,27 @@ function renderHist(){
     a.textContent=x;a.onclick=()=>navigate(x.replace("★ ",""));li.appendChild(a);
     $("histList").appendChild(li);});
 }
-async function search(q){
-  badge("SEARCH","b-neutral");showHomeKeepBadge();
-  $("searchPanel").style.display="block";$("searchList").innerHTML="<li>Searching…</li>";
-  let names=[];
+async function search(q,keepBlocked){
+  if(!keepBlocked){badge("SEARCH","b-neutral");banner("")}
+  current=null;currentVerdict=null;showHomeKeepBadge();refreshWallet();
+  $("searchPanel").style.display="block";$("searchList").innerHTML="<li>Searching KAT names only…</li>";
+  let names=[];const needle=String(q||"").toLowerCase();
   try{const d=await fetchJSON(GATEWAYS[1].base+"/domains");
-    names=(d.domains||[]).map(x=>x.name).filter(n=>n&&n.includes(q.toLowerCase()));
+    names=(d.domains||[]).map(x=>x&&x.name).filter(n=>typeof n==="string"&&parseAddress(n).kind==="name"&&n.includes(needle));
   }catch(e){/* honest empty below */}
-  $("searchList").innerHTML=names.length?"":"<li>No matching KAT names (or gateway unreachable from this origin).</li>";
+  $("searchList").innerHTML=names.length?"":"<li>No matching KAT names (or gateway unreachable from this origin). Traditional web search is not used here.</li>";
   names.slice(0,50).forEach(n=>{const li=document.createElement("li");
     const a=document.createElement("a");a.textContent=n;a.onclick=()=>navigate(n);
     li.appendChild(a);$("searchList").appendChild(li);});
+}
+function openTraditional(p){
+  current=p.host;currentVerdict="traditional";
+  badge("8IE8IE","b-neutral");banner("");
+  lastInspect=p.host+": Ivan's traditional site, opened full-screen. Wallet connect stays blocked here (not a VERIFIED KAT name); connect from Home or a VERIFIED KAT site.";
+  $("inspect").textContent=lastInspect;
+  const f=$("site");f.removeAttribute("srcdoc");f.src=p.url;
+  f.style.display="block";$("homeView").style.display="none";
+  pushHistory(p.host);refreshWallet();
 }
 function navigate(raw,push=true){
   const p=parseAddress(raw);$("addr").value=raw;
@@ -306,9 +352,11 @@ function navigate(raw,push=true){
   $("back").disabled=navIdx<=0;$("fwd").disabled=navIdx>=navStack.length-1;
   if(p.kind==="home")return showHome();
   if(p.kind==="name")return resolveName(p.name);
-  if(p.kind==="unknown-tld"){showHomeKeepBadge();badge("UNKNOWN TLD","b-degraded");
-    banner(p.hint||("."+p.tld+" is not a KAT TLD yet (live: "+TLDS.map(tldDisplay).join(" ")+"). Searching instead…"));
-    return search(p.name)}
+  if(p.kind==="traditional")return openTraditional(p);
+  if(p.kind==="blocked"){showHomeKeepBadge();badge("BLOCKED","b-error");
+    banner(p.hint,true);lastInspect="blocked: "+(p.host||p.reason)+" — nothing opened.";
+    $("inspect").textContent=lastInspect;
+    return search(p.searchQuery||"",true)}
   return search(p.q);
 }
 $("go").onclick=()=>navigate($("addr").value);

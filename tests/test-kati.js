@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay } = m.exports;
+const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
 // parser
@@ -14,19 +14,36 @@ eq(parseAddress("https://studio.nexthustle/").tld, "nexthustle");
 eq(parseAddress("x.8ie").kind, "name"); eq(parseAddress("x.kom").kind, "name");
 eq(parseAddress("x.rom").kind, "name"); eq(parseAddress("x.company").kind, "name");
 eq(parseAddress("x.enterprise").kind, "name"); eq(parseAddress("x.katordinals").kind, "name");
-eq(parseAddress("x.com").kind, "unknown-tld");
+eq(parseAddress("x.com").kind, "blocked");
+eq(parseAddress("x.com").reason, "traditional");
+// Ivan 2026-12-29: only traditional domain allowed is 8ie8ieengine.xyz
+eq(TRADITIONAL_ALLOWED_HOST, "8ie8ieengine.xyz");
+eq(parseAddress("8ie8ieengine.xyz").kind, "traditional");
+eq(parseAddress("8ie8ieengine.xyz").url, "https://8ie8ieengine.xyz/");
+eq(parseAddress("https://8ie8ieengine.xyz/#domain/killah.kat/open").url,
+  "https://8ie8ieengine.xyz/#domain/killah.kat/open");
+eq(parseAddress("http://www.8ie8ieengine.xyz/path?q=1").url,
+  "https://8ie8ieengine.xyz/path?q=1");
+for (const bad of ["google.com","https://example.com/","katinet.xyz",
+  "rtbnxh.github.io","gateway.8ie8ieengine.xyz","gateway2.8ie8ieengine.xyz",
+  "evil8ie8ieengine.xyz","8ie8ieengine.xyz.evil.com","localhost",
+  "127.0.0.1","user@8ie8ieengine.xyz","8ie8ieengine.xyz:8443",
+  "javascript://alert(1)","data:text/html,hi","file:///etc/passwd",
+  "chrome://extensions","-bad.kat","a--b.kat","a_b.kat","a.b.kat"])
+  eq(parseAddress(bad).kind, "blocked", bad);
+eq(parseAddress("www.killah.kat").name, "killah.kat");
+eq(parseAddress("killah.hiphop").kind, "name");
+eq(parseAddress("alice.r&b").kind, "blocked");
 // Ivan 2026-12-29 claimable batch (testnet registry, not ICANN/DNS)
 for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
   "katinet","katinternet","audio","cooperation","katordi","k","r"])
   eq(parseAddress("alice." + tld).kind, "name", tld);
 eq(TLDS.length, 23); eq(new Set(TLDS).size, 23);
 eq(tldDisplay("rnb"), ".rnb (R&B)");
-eq(parseAddress("alice.r&b").kind, "unknown-tld");
 eq(parseAddress("alice.r&b").hint.includes(".rnb"), true);
 eq(parseAddress("hello world").kind, "search");
 eq(parseAddress("").kind, "home");
-eq(parseAddress("-bad.kat").kind, "search");
-eq(parseAddress("a_b.kat").kind, "search");
+eq(parseAddress("hello").kind, "search");
 
 // site extraction, both live shapes
 eq(extractSite({ site: "<h1>x</h1>" }), "<h1>x</h1>");
@@ -81,5 +98,10 @@ eq(walletButtonState({},false,null,false).state,"installed");
 eq(walletButtonState({},false,"degraded",true).state,"blocked");
 eq(walletButtonState({},true,"degraded",true).state,"connected");
 assert.ok(html.includes("katordinals-wallet-extension.zip")); n++;
+assert.ok(html.includes("frame-src blob: data: https://8ie8ieengine.xyz;")); n++;
+assert.ok(!/frame-src[^"]*\*/.test(html)); n++;
+assert.ok(html.includes("only traditional domain allowed")); n++;
+assert.ok(html.includes("Traditional web search is not used here")); n++;
+assert.ok(html.includes('parseAddress(n).kind==="name"')); n++;
 assert.ok(html.includes("ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51")); n++;
 console.log("KATI tests PASS", n + "/" + n);

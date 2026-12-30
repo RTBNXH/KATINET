@@ -24,9 +24,15 @@ behind the Inspect button.
   KatRune; that was **not approved and is not in this build**.
 
 ## How it works
-1. Address bar parses `name.kat`, `kati://name.kat`, pasted `https://…`, or
-   free text → search. Unknown TLDs get an honest message, never a silent
-   DNS fallback.
+1. Address bar: any claimable name in all 23 namespaces (`name.kat`,
+   `name.hiphop`, `kati://name.nexthustle`, `www.name.kat`) opens full-screen.
+   The **only traditional domain allowed is Ivan's `8ie8ieengine.xyz`**
+   (`www.` normalizes to the apex; subdomains are internal services and do
+   not open from the address bar). Every other traditional domain, IP,
+   localhost, credential/port form, and non-web scheme is **blocked** with
+   an honest message — nothing opens, no DNS fallback. Free text and blocked
+   labels fall back to **internal KAT-name search only** (gateway `/domains`,
+   filtered to claimable names); there is no traditional web search.
 2. Resolver queries gateway + gateway2 + gateway3 in parallel and
    cross-checks genesis, owner, inscription id, and SHA-256 of the site HTML.
    **VERIFIED** (≥2 agree incl. a signed-witness RAK gateway) /
@@ -77,5 +83,8 @@ manifest; **no auto-update, ever**.
 - 2026-12-29: this repo created; security audit in `SECURITY.md`.
 - 2026-12-29: GitHub Pages live https://rtbnxh.github.io/KATINET/ ; wallet
   install/connect panel added; gateway v2.3 CORS package prepped for RAKs.
+- 2026-12-29: Ivan address-bar rule — claimable names open full-screen like
+  a browser; no traditional domains besides `8ie8ieengine.xyz`; blocked
+  input falls back to internal KAT-name search only.
 
 RTBNXH ecosystem. Build functional technology that lasts.
