@@ -69,6 +69,20 @@ EXE serves in place and installs nothing on the host PC.
   origin as before; the node wallet datastore lives under the storage
   folder's `kat-node-data/wallets`. Never share seed words with anyone.
 
+## Desktop shell vs web portal (locked 2026-12-29)
+
+Tauri v2 desktop shell (`src-tauri/`, Rust IPC) is the full-featured
+native target: fail-closed `enabled:false`/`consent_accepted:false`,
+consent modal, double-gated `node_set_opt_in`/`node_start`, caps
+`max_peers:8` / `max_bandwidth_kbps:2048` / `max_storage_mb:2048`, RPC
+`127.0.0.1:8332`, atomic `.tmp`+rename persistence for
+`kati_node_config.json`/`extensions_registry.json`, portable profile +
+bookmarks + wallet on the removable drive (zero host footprint), clean
+stop on exit. The web portal is strictly lightweight: no daemon, no
+listening ports, no background sync, no persistent node config, no Tauri
+APIs, and node settings/sliders/consent UI omitted. Full spec:
+[DESKTOP-WEB-ARCHITECTURE.md](DESKTOP-WEB-ARCHITECTURE.md).
+
 ## Honest limits
 
 - Windows/Android/Pi hardware proof is Ivan's device test; the Pi server

@@ -35,7 +35,7 @@ stay closed Ivan gates — joining opens none of them.
   persist in `kati-node-config.json` beside the launch location. Trusted
   `katd` from Ivan / KAT Portable only — never downloaded, none bundled
   (node source stays closed before Block 1); Android reports unavailable
-  until an Android katd exists. Guide: [docs/NODE-ADDON.md](docs/NODE-ADDON.md).
+  until an Android katd exists. Guide: [docs/NODE-ADDON.md](docs/NODE-ADDON.md). Desktop (Tauri v2) vs web portal boundary, consent modal, caps (peers 8 / 2048 kbps / 2048 MB, RPC 127.0.0.1:8332), atomic config, portable zero-footprint: [docs/DESKTOP-WEB-ARCHITECTURE.md](docs/DESKTOP-WEB-ARCHITECTURE.md). Web portal is lightweight gateway-only — no daemon, no node settings UI.
 
 ## Honest scope
 - KAT TLDs are a **KAT testnet registry — not ICANN, not DNS**. They resolve

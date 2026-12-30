@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -432,13 +432,18 @@ eq(parseAddress("testnet-seed.8ie8ieengine.xyz").kind, "blocked");
 eq(parseAddress("gateway2.8ie8ieengine.xyz").kind, "blocked");
 
 /* KAT App Node add-on (Ivan spec 2026-12-29): opt-in, OFF by default */
-eq(NODE_DEFAULT_CONFIG, {enabled:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0});
+eq(NODE_DEFAULT_CONFIG, {enabled:false, consent_accepted:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0, max_peers:8, max_bandwidth_kbps:2048, max_storage_mb:2048, rpc_bind:"127.0.0.1:8332"});
 eq(NODE_TARGETS, ["desktop","usb","external"]);
 eq(nodeConfigNormalize(null), NODE_DEFAULT_CONFIG);
-eq(nodeConfigNormalize({enabled:"yes", storageTarget:"moon", diskLimitGB:-3}),
-   {enabled:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0});
-eq(nodeConfigNormalize({enabled:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5}),
-   {enabled:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5});
+eq(nodeConfigNormalize({enabled:"yes", consent_accepted:"yes", storageTarget:"moon", diskLimitGB:-3, max_peers:99, max_bandwidth_kbps:99999, max_storage_mb:99999, rpc_bind:"0.0.0.0:8332"}),
+   {enabled:false, consent_accepted:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0, max_peers:8, max_bandwidth_kbps:2048, max_storage_mb:2048, rpc_bind:"127.0.0.1:8332"});
+eq(nodeConfigNormalize({enabled:true, consent_accepted:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5, max_peers:4, max_bandwidth_kbps:512, max_storage_mb:1024}),
+   {enabled:true, consent_accepted:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5, max_peers:4, max_bandwidth_kbps:512, max_storage_mb:1024, rpc_bind:"127.0.0.1:8332"});
+eq(nodeCanStart({enabled:true}), false);
+eq(nodeCanStart({enabled:true, consent_accepted:true}), true);
+eq(nodeRuntimeAllowed({}), false);
+eq(nodeRuntimeAllowed({packaged:true}), true);
+eq(nodeRuntimeAllowed({tauri:true}), true);
 eq(nodeConfigNormalize({enabled:true, storageTarget:"external", diskLimitGB:99999}).diskLimitGB, 10000);
 eq(nodeStatusLabel("disabled"), "Disabled (Default)");
 eq(nodeStatusLabel("connecting"), "Connecting");
@@ -456,6 +461,12 @@ for (const x of ["nodeSettingsBtn","nodePanel","nodeToggle","nodeTarget","nodeSt
   "External Hard Drive (full / archive)","Disabled (Default)"])
   { assert.ok(html.includes(x), "missing node add-on " + x); n++; }
 assert.ok(!/id="nodeToggle" checked/.test(html), "node toggle must start unchecked (OFF)"); n++;
+for (const x of ["Run Local Node (Opt-In)","nodeConsentModal","nodeConsentConfirm",
+  "consent_accepted:false","max_peers:8","max_bandwidth_kbps:2048","max_storage_mb:2048",
+  "127.0.0.1:8332","KATI_DESKTOP_RUNTIME","nodeSettingsBtn\").remove()",
+  "never call a daemon/Tauri API","node_set_opt_in","node_start"])
+  { assert.ok(html.includes(x), "missing Tauri/web boundary " + x); n++; }
+assert.ok(!html.includes("@tauri-apps/api/core"), "web bundle must not import Tauri API package"); n++;
 const nodeDoc = fs.readFileSync(__dirname + "/../docs/NODE-ADDON.md", "utf8");
 for (const x of ["OFF by default","kati-node-config.json","USB","Safe disconnect / eject",
   "never downloads","Block 1","Mainnet is NO-GO","no value","katd"])

@@ -13,32 +13,32 @@ the responses. Nothing else is contacted. No telemetry, no auto-update.
 **Testnet only.** KAT namespaces are a testnet registry, not ICANN/DNS.
 Mainnet, Block 1 and the premine stay closed Ivan gates.
 
-## Downloads (v0.2.0, 2026-12-29)
+## Downloads (v0.3.0, 2026-12-29)
 
 | Platform | File | Size |
 |---|---|---|
-| Windows 10/11 (x64) | `KATINET-Setup-0.2.0.exe` | 1,508,441 B |
-| Raspberry Pi OS 64-bit | `katinet_0.2.0_arm64.deb` | 234,454 B |
-| Raspberry Pi / any Linux + python3 | `katinet-pi-0.2.0.tar.gz` | 306,786 B |
-| Android 8.0+ (API 26+) | `KATINET-0.2.0.apk` | 357,443 B |
+| Windows 10/11 (x64) | `KATINET-Setup-0.3.0.exe` | 1,516,121 B |
+| Raspberry Pi OS 64-bit | `katinet_0.3.0_arm64.deb` | 236,316 B |
+| Raspberry Pi / any Linux + python3 | `katinet-pi-0.3.0.tar.gz` | 308,811 B |
+| Android 8.0+ (API 26+) | `KATINET-0.3.0.apk` | 357,443 B |
 
 SHA-256 (`SHA256SUMS.txt` ships with every release — verify before running):
 
 ```
-358dadb6c75dcc8c3edd0fa3a35ba43e1b3ddd733ec6a1b35c1c2601ed5edb16  KATINET-0.2.0.apk
-8a1e5c1a051b2586a9ce9ad829a49a5e944ddfcefea7e6093479ea29ab667c95  KATINET-Setup-0.2.0.exe
-cba2f84423591e0e48319eef3661fc3f92ac19a5c3bc361158ef5fc67da1005d  katinet-pi-0.2.0.tar.gz
-b06d0ee99e5279a521d2393b47350c664247aef5fe05190017618c17621c24e0  katinet_0.2.0_arm64.deb
+5e9aadd26780d302afce2846beb9ea0911fe3c702262abf3e941408abb477afc  KATINET-0.3.0.apk
+36eb4d97cb43f479c765c9454bc2f3b93fa683b81e69c0b110660d6444bc3768  KATINET-Setup-0.3.0.exe
+cea22374c967cdb9fa1e03ae89901d2d801f4986b8425c03332423c2912fd8c4  katinet-pi-0.3.0.tar.gz
+2f168376327a0ffa3ae32f472944e873dbca7d4cf61a3975985465cc9d9d0600  katinet_0.3.0_arm64.deb
 ```
 
 Release binaries live on the repo's GitHub Releases page (tag
-`v0.2.0-testnet`). If a release asset is missing there, it has not been
+`v0.3.0-testnet`). If a release asset is missing there, it has not been
 uploaded yet — do not download KATINET installers from anywhere else.
 
 ## Windows
 
-1. Verify the SHA-256 above (`Get-FileHash KATINET-Setup-0.2.0.exe`).
-2. Run `KATINET-Setup-0.2.0.exe`. **Unsigned build** (no Authenticode
+1. Verify the SHA-256 above (`Get-FileHash KATINET-Setup-0.3.0.exe`).
+2. Run `KATINET-Setup-0.3.0.exe`. **Unsigned build** (no Authenticode
    certificate yet), so SmartScreen may warn: *More info → Run anyway*
    only if the hash matches.
 3. It installs per-user to `%LOCALAPPDATA%\KATINET\`, creates Desktop +
@@ -52,11 +52,11 @@ uploaded yet — do not download KATINET installers from anywhere else.
 
 ```sh
 # 64-bit Pi OS (recommended):
-sudo apt install ./katinet_0.2.0_arm64.deb
+sudo apt install ./katinet_0.3.0_arm64.deb
 katinet            # or the KATINET desktop icon
 
 # Any Pi / Linux with python3, per-user, no sudo:
-tar xzf katinet-pi-0.2.0.tar.gz && cd katinet-pi-0.2.0 && ./install.sh
+tar xzf katinet-pi-0.3.0.tar.gz && cd katinet-pi-0.3.0 && ./install.sh
 katinet
 ```
 
@@ -64,7 +64,7 @@ Keep the terminal open while browsing; Ctrl-C stops it.
 
 ## Android
 
-1. Verify the SHA-256, copy `KATINET-0.2.0.apk` to the phone, open it,
+1. Verify the SHA-256, copy `KATINET-0.3.0.apk` to the phone, open it,
    allow install from your file manager/browser when Android asks
    (sideload — not on Play Store yet).
 2. Signed with the RTBNXH release key
@@ -77,10 +77,12 @@ Keep the terminal open while browsing; Ctrl-C stops it.
 3. Only permission: INTERNET (the three gateways). Cleartext is allowed
    to 127.0.0.1 only, for the embedded server.
 
-## KAT App Node add-on (v0.2.0)
+## KAT App Node add-on (v0.3.0)
 
-Settings (⚙) gains **Enable KAT Local Node & Wallet** — OFF by default,
-strict opt-in, never auto-start. Desktop/USB-portable/external storage,
+Settings (⚙, packaged/Tauri runtime only — omitted on the web portal)
+gains **Run Local Node (Opt-In)** — `enabled:false` +
+`consent_accepted:false`, consent modal, caps peers 8 / 2048 kbps /
+2048 MB, RPC 127.0.0.1:8332, never auto-start. Desktop/USB-portable/external storage,
 drive picker + auto-detect, live status/path/disk limit, safe
 disconnect/eject, `kati-node-config.json` beside the launch location.
 Trusted `katd` from Ivan / KAT Portable only, never downloaded or

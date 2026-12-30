@@ -1,0 +1,35 @@
+[package]
+name = "katinet"
+version = "0.1.0"
+description = "KATINET desktop shell (Tauri v2) — KATI browser for KAT testnet domains"
+edition = "2021"
+rust-version = "1.77"
+
+# Tauri v2 convention: the library crate gets a distinct name so the
+# Windows binary and library do not collide.
+[lib]
+name = "katinet_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Deliberately minimal: no shell, fs, http, or updater plugins. The
+# frontend can only call the IPC commands registered in lib.rs; it cannot
+# spawn processes, read files, or make native network requests itself.
+# No katd is bundled (no externalBin/resources) and none is downloaded.
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+# SIGTERM for the clean-stop escalation ladder (RPC stop -> SIGTERM -> kill).
+libc = "0.2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

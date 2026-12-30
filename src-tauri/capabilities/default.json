@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "description": "Least-privilege capability for the main window: Tauri core defaults only. No shell, filesystem, http, dialog, or updater plugin permissions \u2014 the frontend reaches the local-node add-on solely through the app's own IPC commands (node_status, node_set_opt_in, node_start, node_stop, node_eject, node_pick_folder, extensions_get_registry, extensions_set_enabled), and those commands enforce consent, caps, loopback RPC, and portable layout storage in Rust.",
+  "identifier": "default",
+  "permissions": [
+    "core:default"
+  ],
+  "windows": [
+    "main"
+  ]
+}

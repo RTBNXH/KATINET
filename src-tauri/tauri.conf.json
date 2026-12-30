@@ -1,0 +1,30 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    },
+    "windows": [],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "devUrl": "http://localhost:1420",
+    "frontendDist": "../dist"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Utility",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.png"
+    ],
+    "longDescription": "KATINET resolves KAT testnet registry names (.kat and sibling namespaces \u2014 a testnet registry, not ICANN/DNS) inside the app. The optional local KAT testnet node add-on is OFF by default, never auto-starts, bundles no katd binary and downloads none: trusted local katd from Ivan / KAT Portable only, placed beside the app.",
+    "shortDescription": "KATI browser for KAT testnet domains. Testnet only; mainnet is NO-GO.",
+    "targets": "all"
+  },
+  "identifier": "com.rtbnxh.katinet",
+  "productName": "KATINET",
+  "version": "0.1.0"
+}

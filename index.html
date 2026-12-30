@@ -146,7 +146,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <input id="addr" placeholder="name.kat  ·  name.exchange  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="inspectBtn">Inspect</button>
+<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" hidden title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -499,8 +499,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
  <div><h3>Settings</h3><p class="sub">KAT App Node add-on · testnet</p></div></div>
  <div class="joinTier">
   <div class="nodeRow"><label for="nodeToggle"><b>Enable KAT Local Node &amp; Wallet</b><br>
-  <small>Strict opt-in. OFF by default on every fresh install — the node daemon
-  never auto-starts until you turn this on here.</small></label>
+  <small>Run Local Node (Opt-In). Strict opt-in: enabled:false and consent_accepted:false by default — the node daemon never auto-starts until you confirm consent here.</small></label>
   <span class="switch"><input type="checkbox" id="nodeToggle"><i></i></span></div>
   <p>Status: <span id="nodeStatus">Disabled (Default)</span></p>
   <p><small id="nodeMsg">Checking local app…</small></p>
@@ -526,6 +525,10 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
    <option value="10">10 GB (pruned)</option><option value="25">25 GB (pruned)</option>
    <option value="50">50 GB (pruned)</option><option value="100">100 GB (pruned)</option>
   </select></div>
+  <h4>Resource caps</h4>
+  <div class="nodeRow"><label for="nodeMaxPeers">Max peers (cap 8)</label><input id="nodeMaxPeers" type="range" min="1" max="8" step="1" value="8"><span id="nodeMaxPeersVal">8</span></div>
+  <div class="nodeRow"><label for="nodeMaxBandwidth">Max bandwidth kbps (cap 2048)</label><input id="nodeMaxBandwidth" type="range" min="128" max="2048" step="128" value="2048"><span id="nodeMaxBandwidthVal">2048</span></div>
+  <div class="nodeRow"><label for="nodeMaxStorage">Max storage MB (cap 2048)</label><input id="nodeMaxStorage" type="range" min="256" max="2048" step="256" value="2048"><span id="nodeMaxStorageVal">2048</span></div>
   <button class="kwBig" id="nodeSave">Save node settings</button>
   <button class="kwGhost" id="nodeEject">Safe disconnect / eject (flush + stop node)</button>
   <p><small>Portable mode keeps node data, encrypted wallet datastore and
@@ -538,6 +541,13 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
   localhost-only, listening and mining stay off.</small></p>
  </div>
 </div>
+</div>
+<div class="panel" id="nodeConsentModal" role="dialog" aria-modal="true" aria-label="Local node consent" style="display:none">
+ <h3>Run Local Node (Opt-In)?</h3>
+ <p>This starts a local KAT testnet node daemon on this device. It can use CPU, storage, and bandwidth up to your caps: max_peers 8, max_bandwidth_kbps 2048, max_storage_mb 2048. RPC binds only to 127.0.0.1:8332. Testnet coins have no value; mainnet is NO-GO.</p>
+ <p>Nothing starts unless both enabled and consent_accepted are true. You can toggle off or Safe eject anytime for a clean stop.</p>
+ <button class="kwBig" id="nodeConsentConfirm">I consent — enable local node</button>
+ <button class="kwGhost" id="nodeConsentCancel">Cancel — keep node off</button>
 </div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
@@ -829,15 +839,20 @@ function joinGatewayLine(id,s){
    wrapper (Windows EXE / Pi / Android) owns the daemon + kati-node-config.json
    beside the launch location; the web build has no local daemon and says so. */
 const NODE_TARGETS=["desktop","usb","external"];
-const NODE_DEFAULT_CONFIG={enabled:false,storageTarget:"desktop",storagePath:"",diskLimitGB:0};
+const NODE_DEFAULT_CONFIG={enabled:false,consent_accepted:false,storageTarget:"desktop",storagePath:"",diskLimitGB:0,max_peers:8,max_bandwidth_kbps:2048,max_storage_mb:2048,rpc_bind:"127.0.0.1:8332"};
+function nodeRuntimeAllowed(env){return !!(env&&(env.packaged===true||env.tauri===true))}
+function nodeCanStart(c){c=nodeConfigNormalize(c);return c.enabled===true&&c.consent_accepted===true}
 function nodeConfigNormalize(c){
   c=(c&&typeof c==="object")?c:{};
   const t=NODE_TARGETS.includes(c.storageTarget)?c.storageTarget:"desktop";
   let lim=Number(c.diskLimitGB); if(!isFinite(lim)||lim<0)lim=0;
   lim=Math.min(Math.floor(lim),10000);
-  return {enabled:c.enabled===true,storageTarget:t,
+  const cap=(v,d,lo,hi)=>{v=Math.floor(Number(v));return isFinite(v)?Math.max(lo,Math.min(hi,v)):d};
+  return {enabled:c.enabled===true,consent_accepted:c.consent_accepted===true,storageTarget:t,
     storagePath:typeof c.storagePath==="string"?c.storagePath.slice(0,1024):"",
-    diskLimitGB:lim};
+    diskLimitGB:lim,max_peers:cap(c.max_peers,8,1,8),
+    max_bandwidth_kbps:cap(c.max_bandwidth_kbps,2048,128,2048),
+    max_storage_mb:cap(c.max_storage_mb,2048,256,2048),rpc_bind:"127.0.0.1:8332"};
 }
 function nodeStatusLabel(s){
   return {disabled:"Disabled (Default)",connecting:"Connecting",syncing:"Syncing",
@@ -852,7 +867,7 @@ function nodeFmtBytes(n){
 }
 
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
 }
 
 /* ---- browser shell ---- */
@@ -2219,8 +2234,33 @@ $("joinOpenExt").onclick=()=>{$("joinPanel").style.display="none";openExtManager
 /* KAT App Node settings wiring — talks only to the packaged wrapper's
    loopback /local/node/* API (custom header = CSRF guard). On the web
    build there is no wrapper: toggle stays off and unavailable is honest. */
-let nodeState=null,nodePoll=null;
+let nodeState=null,nodePoll=null,nodeConsentAccepted=false;
+const KATI_DESKTOP_RUNTIME=nodeRuntimeAllowed({
+  packaged:window.__KATINET_PACKAGED__===true&&
+    ["127.0.0.1","localhost","katinet.local"].includes(location.hostname),
+  tauri:!!(window.__TAURI__&&window.__TAURI__.core&&window.__TAURI__.core.invoke)});
+if(KATI_DESKTOP_RUNTIME)$("nodeSettingsBtn").hidden=false;
+if(!KATI_DESKTOP_RUNTIME){
+  /* Web portal: strictly lightweight gateway client. Omit local-node UI,
+     never call a daemon/Tauri API, never persist node config. */
+  $("nodeSettingsBtn").remove();$("nodePanel").remove();$("nodeConsentModal").remove();
+}
+async function nodeTauri(command,args){
+  if(!KATI_DESKTOP_RUNTIME||!(window.__TAURI__&&window.__TAURI__.core))throw new Error("desktop runtime unavailable");
+  return window.__TAURI__.core.invoke(command,args||{});
+}
 async function nodeApi(path,body){
+  if(!KATI_DESKTOP_RUNTIME)throw new Error("local node unavailable in web portal");
+  if(window.__TAURI__&&window.__TAURI__.core){
+    if(path==="/local/node/status")return nodeTauri("node_status");
+    if(path==="/local/node/eject")return nodeTauri("node_eject");
+    if(path==="/local/node/pick-folder")return nodeTauri("node_pick_folder");
+    if(path==="/local/node/config"){
+      await nodeTauri("node_set_opt_in",{config:body});
+      return body.enabled?nodeTauri("node_start"):nodeTauri("node_stop");
+    }
+    throw new Error("unknown local node path in desktop runtime");
+  }
   const r=await fetch(path,{method:body?"POST":"GET",
     headers:{"X-KATINET-Local":"1",...(body?{"Content-Type":"application/json"}:{})},
     body:body?JSON.stringify(body):undefined});
@@ -2229,8 +2269,12 @@ async function nodeApi(path,body){
   return d;
 }
 function nodeRender(s){
+  if(!KATI_DESKTOP_RUNTIME)return;
   nodeState=s;
+  nodeConsentAccepted=s.consent_accepted===true;
   $("nodeToggle").checked=!!s.enabled;
+  const setCap=(id,val)=>{if(typeof val==="number")$(id).value=String(val);$(id+"Val").textContent=$(id).value};
+  setCap("nodeMaxPeers",s.max_peers);setCap("nodeMaxBandwidth",s.max_bandwidth_kbps);setCap("nodeMaxStorage",s.max_storage_mb);
   $("nodeStatus").textContent=nodeStatusLabel(s.status);
   $("nodeMsg").textContent=s.message||"";
   $("nodePath").textContent=s.storagePath||"—";
@@ -2256,6 +2300,7 @@ function nodeRender(s){
     box.appendChild(b);});
 }
 async function nodeRefresh(){
+  if(!KATI_DESKTOP_RUNTIME)return;
   try{nodeRender(await nodeApi("/local/node/status"));}
   catch(e){
     $("nodeToggle").checked=false;
@@ -2267,22 +2312,41 @@ async function nodeRefresh(){
   }
 }
 function nodeConfigFromUI(enabled){
-  return nodeConfigNormalize({enabled,
+  return nodeConfigNormalize({enabled,consent_accepted:nodeConsentAccepted,
     storageTarget:$("nodeTarget").value,
     storagePath:$("nodeStoragePath").value.trim(),
-    diskLimitGB:Number($("nodeDiskLimit").value)});
+    diskLimitGB:Number($("nodeDiskLimit").value),
+    max_peers:Number($("nodeMaxPeers").value),
+    max_bandwidth_kbps:Number($("nodeMaxBandwidth").value),
+    max_storage_mb:Number($("nodeMaxStorage").value)});
 }
+for(const id of ["nodeMaxPeers","nodeMaxBandwidth","nodeMaxStorage"])
+  if($(id))$(id).oninput=()=>{$(id+"Val").textContent=$(id).value};
 async function nodeApply(cfg){
+  if(!KATI_DESKTOP_RUNTIME)return;
   $("nodeMsg").textContent=cfg.enabled?"Starting local node…":"Stopping local node safely…";
   try{nodeRender(await nodeApi("/local/node/config",cfg));}
   catch(e){banner("Node settings failed: "+e.message,true);nodeRefresh();}
 }
+if(KATI_DESKTOP_RUNTIME){
 $("nodeSettingsBtn").onclick=()=>{$("nodePanel").style.display="block";nodeRefresh();
   clearInterval(nodePoll);nodePoll=setInterval(()=>{
     if($("nodePanel").style.display==="block")nodeRefresh();},5000);};
 $("nodeClose").onclick=()=>{$("nodePanel").style.display="none";clearInterval(nodePoll);};
-$("nodeToggle").onchange=e=>nodeApply(nodeConfigFromUI(e.target.checked));
-$("nodeSave").onclick=()=>nodeApply(nodeConfigFromUI($("nodeToggle").checked));
+$("nodeToggle").onchange=e=>{
+  if(e.target.checked&&!nodeConsentAccepted){
+    e.target.checked=false;$("nodeConsentModal").style.display="block";return;
+  }
+  nodeApply(nodeConfigFromUI(e.target.checked));};
+$("nodeConsentConfirm").onclick=()=>{nodeConsentAccepted=true;
+  $("nodeConsentModal").style.display="none";$("nodeToggle").checked=true;
+  const cfg=nodeConfigFromUI(true);if(!nodeCanStart(cfg))return;
+  nodeApply(cfg);};
+$("nodeConsentCancel").onclick=()=>{nodeConsentAccepted=false;
+  $("nodeConsentModal").style.display="none";$("nodeToggle").checked=false;};
+$("nodeSave").onclick=()=>{
+  if($("nodeToggle").checked&&!nodeConsentAccepted){$("nodeConsentModal").style.display="block";return;}
+  nodeApply(nodeConfigFromUI($("nodeToggle").checked));};
 $("nodeDrivesBtn").onclick=nodeRefresh;
 $("nodePick").onclick=async()=>{
   try{const d=await nodeApi("/local/node/pick-folder",{});
@@ -2297,7 +2361,9 @@ $("nodeEject").onclick=async()=>{
     banner("Node safely disconnected. The drive can be ejected.");}
   catch(e){banner("Safe eject failed: "+e.message,true);nodeRefresh();}
 };
+}
 window.addEventListener("pagehide",()=>{
+  if(!KATI_DESKTOP_RUNTIME)return;
   /* Best-effort clean stop when the browser/app closes (wrapper also
      stops the daemon when its own window/process closes). */
   if(nodeState&&nodeState.enabled&&navigator.sendBeacon){
