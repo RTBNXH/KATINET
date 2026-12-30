@@ -49,14 +49,19 @@ assert.ok(injectCSP("<h1>bare</h1>").startsWith("<meta")); n++;
 assert.ok(html.includes('sandbox="allow-scripts"')); n++;
 assert.ok(!html.includes("allow-same-origin")); n++;
 // no seed/key handling in shell
-assert.ok(!/mnemonic|seed phrase|privateKey/i.test(html.replace("no seed", ""))); n++;
+assert.ok(!/privateKey/i.test(html)); n++;
+// built-in wallet: vault ciphertext only, seed never persisted in plain text
+assert.ok(html.includes("vaultEncrypt")&&html.includes("kati.builtInVault.v1")); n++;
+assert.ok(!/localStorage.setItem\([^)]*mnemonic/i.test(html)); n++;
+assert.ok(html.includes("I've saved these")&&html.includes("pickConfirmPositions")); n++;
+assert.ok(html.includes('network:"katTest"')); n++;
 
 
 // security posture assertions (source-level)
 const src=html;
 const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","requestAccounts","isKatordinalsWallet","Load unpacked","chrome://extensions","edge://extensions"];
 must.forEach(x=>{assert(src.includes(x),"missing "+x);n++;});
-const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","mnemonic","privateKey"];
+const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","privateKey"];
 banned.forEach(x=>{assert(!src.includes(x),"banned present "+x);n++;});
 // wallet provider: only official KAT extension accepted
 eq(katProvider({katordinals:{isKatordinalsWallet:true,requestAccounts(){}}})!==null,true);

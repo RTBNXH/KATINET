@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>KATINET — Katinternet (KATI) browser for KAT domains</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
 :root{--bg:#05050a;--bar:#0e0e17;--tile:#161622;--cyan:#35d6ff;--red:#e10600;--ink:#f2f2f5;--mute:#9b9ba6;--amber:#ffb703;--green:#2ee66b;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}
@@ -37,7 +37,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
 <button id="walletBtn" title="KAT extension wallet (optional, no seed in KATINET)"><span aria-hidden="true">⬢</span> <span id="walletLabel">Get KAT Wallet</span></button>
-<button id="inspectBtn">Inspect</button>
+<button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -68,12 +68,64 @@ Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" r
 Extension-store listing + final icon are future work; load-unpacked is the honest install today.
 Signing is always confirmed inside the extension. KATINET holds no keys, no seed.</small></p>
 </div>
+
+<div class="panel" id="builtInPanel">
+<h3>Built-in KAT Web Wallet <small>(testnet, this device only)</small></h3>
+<p><small>Encrypted vault in this browser (AES-GCM, PBKDF2 600k). Seed shown once at
+create, never stored in plain text, never sent anywhere. Protected
+inscription/KatRune UTXOs are never spent as plain KAT. Signing is blocked
+on DEGRADED/CONFLICT names. Extension wallet above is the stronger option.</small></p>
+<div id="biHome">
+ <p id="biState">No built-in wallet yet.</p>
+ <p><button id="biCreateBtn">Create wallet</button>
+    <button id="biImportBtn">Import wallet</button>
+    <button id="biUnlockBtn" style="display:none">Unlock</button></p>
+</div>
+<div id="biCreate" style="display:none">
+ <p>Words: <button data-wc="12">12</button> <button data-wc="24">24</button></p>
+ <div id="biWords" style="display:none">
+  <p><b>Write these down offline. Shown once.</b></p>
+  <ol id="biWordList"></ol>
+  <button id="biSavedBtn">I've saved these</button>
+ </div>
+ <div id="biConfirm" style="display:none">
+  <p>Confirm your backup — enter these 3 words:</p>
+  <div id="biConfirmFields"></div>
+  <button id="biConfirmBtn">Confirm</button>
+ </div>
+</div>
+<div id="biImport" style="display:none">
+ <p><textarea id="biImportWords" rows="3" style="width:100%" placeholder="12 or 24 words, space separated" autocomplete="off"></textarea></p>
+ <button id="biImportGo">Import</button>
+</div>
+<div id="biPassword" style="display:none">
+ <p><input type="password" id="biPw1" placeholder="Password (8+ chars)" autocomplete="new-password">
+    <input type="password" id="biPw2" placeholder="Confirm password" autocomplete="new-password"></p>
+ <button id="biPwGo">Set password + open wallet</button>
+</div>
+<div id="biUnlock" style="display:none">
+ <p><input type="password" id="biPwUnlock" placeholder="Password" autocomplete="current-password">
+    <button id="biUnlockGo">Unlock</button></p>
+</div>
+<div id="biMain" style="display:none">
+ <p>Spendable <b id="biBalance">…</b> KAT <small id="biProtected"></small></p>
+ <p>Receive: <code id="biAddr"></code> <button id="biCopy">Copy</button></p>
+ <p>Taproot: <code id="biAddrTr"></code></p>
+ <p><input id="biTo" placeholder="Send to tkat1…" style="width:55%">
+    <input id="biAmt" placeholder="Amount KAT" inputmode="decimal" style="width:25%"></p>
+ <p><button id="biSendBtn">Review + send</button>
+    <button id="biRefresh">Refresh balance</button>
+    <button id="biLockBtn">Lock</button></p>
+ <p><small id="biSendNote"></small></p>
+</div>
+</div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
 <div class="panel" id="searchPanel"><h3>Search results</h3><ul id="searchList"></ul></div>
 </main>
 <iframe id="site" sandbox="allow-scripts" title="KAT domain site"></iframe>
 <div id="inspect"></div>
+<script src="wallet.js"></script>
 <script>
 "use strict";
 /* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
@@ -86,7 +138,7 @@ const GENESIS="00000000099973128de7aa365e79c0ef1493fd8f1e7ece02b0d7e3ed18f4d878"
 const START=[["killahstore-20261225.kat","RTBNXH store (live testnet site)"],
  ["killahaudiotools.kat","Killah Audio Tools"],["nexthustle.kat","NextHustle"],
  ["whitepaper.kat","KAT whitepaper"],["killah.kat","Killah"]];
-const CSP="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+const CSP="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
 
 /* ---- pure logic (tested in node) ---- */
 function parseAddress(raw){
@@ -301,6 +353,125 @@ $("walletBtn").onclick=()=>{const p=$("walletPanel");
 $("walletConnect").onclick=walletConnect;
 $("walletRecheck").onclick=()=>{refreshWallet();banner(katProvider(window)?"KAT extension detected ✓":"Still not detected — finish Load unpacked, then re-check.")};
 window.addEventListener("katordinals#initialized",refreshWallet);
+
+/* ---- built-in web wallet (testnet, encrypted local vault) ---- */
+const BI_KEY="kati.builtInVault.v1";
+let biWallet=null, biPendingMnemonic=null, biConfirmPos=[];
+function biShow(id){["biHome","biCreate","biImport","biPassword","biUnlock","biMain"]
+  .forEach(x=>$(x).style.display=x===id?"block":"none")}
+function biHasVault(){try{return !!localStorage.getItem(BI_KEY)}catch(e){return false}}
+function biRefreshHome(){
+  $("biUnlockBtn").style.display=biHasVault()?"":"none";
+  $("biState").textContent=biWallet?"Unlocked."
+    :biHasVault()?"Built-in wallet found on this device. Unlock with your password."
+    :"No built-in wallet yet. Create or import — testnet only, no real funds.";
+}
+async function biOpenMain(){
+  biShow("biMain");
+  const a=biWallet.addressEntry("p2wpkh"), t=biWallet.addressEntry("p2tr");
+  $("biAddr").textContent=a.address; $("biAddrTr").textContent=t.address;
+  await biRefreshBalance();
+}
+async function biFetchAddress(addr){
+  const d=await fetchJSON(GATEWAYS[0].base+"/address/"+encodeURIComponent(addr),8000);
+  return d;
+}
+async function biRefreshBalance(){
+  if(!biWallet)return;
+  $("biBalance").textContent="…";
+  try{
+    const addrs=[biWallet.addressEntry("p2wpkh").address,biWallet.addressEntry("p2tr").address];
+    let spend=0,prot=0,found=false;
+    for(const a of addrs){const d=await biFetchAddress(a);
+      if(d&&typeof d.spendableSat==="number"){spend+=d.spendableSat;prot+=d.protectedUtxoCount||0;found=true}}
+    $("biBalance").textContent=found?(spend/1e8).toFixed(8).replace(/0+$/,"").replace(/\.$/,".0"):"unknown";
+    $("biProtected").textContent=prot?("· "+prot+" protected UTXO(s) never spent as plain KAT"):"";
+  }catch(e){$("biBalance").textContent="unknown (gateway unreachable)"}
+}
+$("builtInBtn").onclick=()=>{const p=$("builtInPanel");
+  p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();biRefreshHome();
+  if(biWallet)biShow("biMain");else biShow("biHome")};
+$("biCreateBtn").onclick=()=>{biShow("biCreate");$("biWords").style.display="none";$("biConfirm").style.display="none"};
+document.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{
+  biPendingMnemonic=KatWallet.generateMnemonic(Number(b.dataset.wc));
+  const words=biPendingMnemonic.split(" ");
+  $("biWordList").innerHTML=words.map(w=>"<li>"+w+"</li>").join("");
+  $("biWords").style.display="block";$("biConfirm").style.display="none";
+});
+$("biSavedBtn").onclick=()=>{
+  const words=biPendingMnemonic.split(" ");
+  $("biWordList").innerHTML="";$("biWords").style.display="none"; /* words disappear */
+  biConfirmPos=KatWallet.pickConfirmPositions(words.length,3);
+  $("biConfirmFields").innerHTML=biConfirmPos.map((pos,i)=>
+    '<p>Word #'+(pos+1)+' <input id="biC'+i+'" autocomplete="off"></p>').join("");
+  $("biConfirm").style.display="block";
+};
+$("biConfirmBtn").onclick=()=>{
+  const answers=biConfirmPos.map((_,i)=>$("biC"+i).value);
+  if(!KatWallet.checkConfirmWords(biPendingMnemonic,biConfirmPos,answers))
+    return banner("Those 3 words don't match your backup. Check your written copy — wallet not created yet.",true);
+  biShow("biPassword");
+};
+$("biImportBtn").onclick=()=>biShow("biImport");
+$("biImportGo").onclick=()=>{
+  const m=$("biImportWords").value.trim().toLowerCase().split(/\s+/).join(" ");
+  const v=KatWallet.validateMnemonic(m);
+  if(!v.valid)return banner("Import failed: "+v.error,true);
+  if(![12,24].includes(m.split(" ").length))return banner("Import needs 12 or 24 words.",true);
+  biPendingMnemonic=m;$("biImportWords").value="";biShow("biPassword");
+};
+$("biPwGo").onclick=async()=>{
+  const p1=$("biPw1").value,p2=$("biPw2").value;
+  if(p1.length<8)return banner("Password needs 8+ characters.",true);
+  if(p1!==p2)return banner("Passwords don't match.",true);
+  try{
+    const vault=await KatWallet.vaultEncrypt(biPendingMnemonic,p1);
+    localStorage.setItem(BI_KEY,JSON.stringify(vault));
+    biWallet=new KatWallet.Wallet({mnemonic:biPendingMnemonic,network:"katTest"});
+    biPendingMnemonic=null;$("biPw1").value=$("biPw2").value="";
+    banner("Built-in wallet ready — testnet only. Seed is encrypted on this device; your written backup is the only recovery.");
+    await biOpenMain();
+  }catch(e){banner("Vault creation failed: "+e.message,true)}
+};
+$("biUnlockBtn").onclick=()=>biShow("biUnlock");
+$("biUnlockGo").onclick=async()=>{
+  try{
+    const vault=JSON.parse(localStorage.getItem(BI_KEY));
+    const m=await KatWallet.vaultDecrypt(vault,$("biPwUnlock").value);
+    biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
+    $("biPwUnlock").value="";await biOpenMain();
+  }catch(e){banner("Unlock failed — wrong password.",true)}
+};
+$("biLockBtn").onclick=()=>{biWallet=null;biShow("biHome");biRefreshHome();banner("Built-in wallet locked.")};
+$("biCopy").onclick=()=>{try{navigator.clipboard.writeText($("biAddr").textContent);banner("Address copied.")}catch(e){}};
+$("biRefresh").onclick=biRefreshBalance;
+$("biSendBtn").onclick=async()=>{
+  if(current&&currentVerdict!=="verified")
+    return banner("Send blocked: this name is not VERIFIED (degraded/conflict). Send from Home or a VERIFIED site only.",true);
+  if(!biWallet)return banner("Unlock the built-in wallet first.",true);
+  const to=$("biTo").value.trim(), amt=Math.round(parseFloat($("biAmt").value)*1e8);
+  if(!to.startsWith("tkat1")||!(amt>0))return banner("Enter a tkat1… testnet address and a positive amount.",true);
+  if(!confirm("Send "+(amt/1e8)+" tKAT to "+to+" ? Protected UTXOs stay untouched."))
+    return;
+  try{
+    $("biSendNote").textContent="Building + signing locally…";
+    const addrs=[biWallet.addressEntry("p2wpkh"),biWallet.addressEntry("p2tr")];
+    let utxos=[];const protectedSet=new Set();
+    for(const e of addrs){const d=await biFetchAddress(e.address);
+      for(const u of (d.utxos||[])){
+        const rec={txid:u.txid,vout:u.vout,value:u.valueSat??u.value,address:e.address,type:e.type};
+        if(u.protected){protectedSet.add(u.txid+":"+u.vout)}else utxos.push(rec);
+      }}
+    const built=biWallet.buildSend({utxos,toAddress:to,amountSats:amt,feeRateSatVb:1,protectedSet});
+    const hex=KatWallet.bytesToHex(built.tx);
+    const r=await fetch(GATEWAYS[0].base+"/broadcast",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({hex})});
+    const d=await r.json().catch(()=>({}));
+    if(r.ok&&(d.txid||d.ok)){$("biSendNote").textContent="Broadcast ✓ txid "+(d.txid||built.txid||"");await biRefreshBalance()}
+    else $("biSendNote").textContent="Signed locally, broadcast refused ("+r.status+"). Signed tx hex kept here only: "+hex.slice(0,64)+"…";
+  }catch(e){$("biSendNote").textContent="Send failed closed: "+e.message}
+};
+
 START.forEach(([name,desc])=>{const b=document.createElement("button");
   b.className="tile";const t=document.createElement("b");t.textContent=name;
   const s=document.createElement("span");s.textContent=desc;

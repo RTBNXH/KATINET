@@ -33,8 +33,14 @@ behind the Inspect button.
    (`connect-src 'none'`, no forms/popups/same-origin). Site JS cannot reach
    the shell, storage, wallet, or network. 2 MB site cap.
 4. Bookmarks/history are local to the device. No account, no telemetry.
-5. **Wallet: extension provider only.** KATINET holds no keys, no seed, no
-   vault — same posture as the Five Guardians / TV watch-only surfaces.
+5. **Wallet: two options.** (a) Extension provider (stronger). (b) Built-in
+   web wallet (`wallet.js`, same lib as the portal): Create/Import → 12/24 →
+   words once → "I've saved these" → words disappear → confirm 3 random
+   positions → password+confirm → straight in. Vault is AES-GCM +
+   PBKDF2-600k ciphertext in localStorage; seed never stored plain, never
+   sent. Testnet `tkat` only, protected UTXOs never spent as plain KAT,
+   signing blocked on DEGRADED/CONFLICT. Sites in the sandbox still get no
+   wallet/storage/network access either way.
    Connect happens only on user click via the injected KAT extension
    provider (`window.katordinals`, `isKatordinalsWallet` — other wallets are
    ignored); signing is confirmed inside the extension, never here; wallet
