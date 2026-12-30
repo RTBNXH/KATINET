@@ -118,3 +118,23 @@ RTBNXH ecosystem. Build functional technology that lasts.
 - RAK gateway v2.5 adds /address/<addr> (scantxoutset + protected
   inscription/KatRune/immature-coinbase exclusion) + github.io CORS;
   install on Node1 then Node2 to end single-gateway balance.
+
+
+## Extensions manager (2026-12-29)
+
+🧩 Extensions button opens a dropdown of installed plugins + **Manage
+extensions**, which opens the full manager screen: search, Developer mode
+toggle, **Load unpacked** (.zip / folder / `.katinet-ext.json`, manifest
+validated, permissions mapped onto the KATINET bridge set — anything else
+dropped and reported), **Pack extension** (portable JSON export, no
+keys/grants inside), **Update** check, filters All / Updates / Under
+development / Enabled / Disabled, cards with icon/version/description,
+Details / Disable / Remove / Update, enable toggle, Allow in private
+windows + Allow access to search page results, My extensions / Keyboard
+shortcuts / Get more extensions.
+
+Unpacked code runs only in a sandboxed iframe (`allow-scripts`, CSP
+`connect-src 'none'`, opaque origin): no keys, no network, no storage,
+bridge-only with permission prompt. The KAT Wallet extension is standalone
+with its own encrypted vault/unlock, independent of the built-in Web
+Wallet — the user chooses which to open.

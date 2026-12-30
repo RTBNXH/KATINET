@@ -6,10 +6,10 @@
  * network, no storage, no parent DOM). It can only talk to KATINET through
  * the postMessage bridge below, every call is permission-gated, and account
  * sharing / signing always needs a fresh user approval in KATINET itself.
- * Extensions never see a seed, password, or vault — signing stays in the
- * built-in Web Wallet. Arbitrary third-party code is NOT executed: only
- * catalog entries shipped with KATINET can install (browser sandbox limit,
- * stated plainly in the UI). */
+ * Sandboxed extension code never sees a seed, password, or vault. The
+ * catalog KAT Wallet is a standalone native panel with its OWN encrypted
+ * vault/unlock (separate from the Web Wallet — user chooses either).
+ * Unpacked third-party code runs only in the sandboxed iframe. */
 const EXT_CATALOG=[
  {id:"kat-wallet",name:"KAT Wallet",version:"1.0.0",icon:"K",
   desc:"Your KAT wallet inside KATINET: connect, see your receive address and balance, and request a send — you approve every request in KATINET, signing happens in the built-in Web Wallet.",
@@ -25,25 +25,57 @@ const EXT_BRIDGE_METHODS=["ready","getAccount","getBalance","requestSign","openW
 function extCatalogEntry(id){return EXT_CATALOG.find(e=>e.id===id)||null}
 /* Stored state shape: {installed:{id:{version,enabled,permissions:[],installedAt}}} */
 function sanitizeExtState(raw){
-  const out={installed:{}};
-  if(!raw||typeof raw!=="object"||!raw.installed||typeof raw.installed!=="object")return out;
+  const out={installed:{},local:{},devMode:false};
+  if(!raw||typeof raw!=="object")return out;
+  out.devMode=raw.devMode===true;
+  if(raw.local&&typeof raw.local==="object"){
+    for(const id of Object.keys(raw.local)){
+      const e=raw.local[id];
+      if(!e||typeof e!=="object"||typeof e.name!=="string"||!e.name)continue;
+      if(!/^local-[a-z0-9-]{1,48}$/.test(id))continue;
+      const perms=(Array.isArray(e.permissions)?e.permissions:[])
+        .filter(p=>["account","balance","sign-request","panel"].includes(p));
+      if(!perms.includes("panel"))perms.push("panel");
+      out.local[id]={id,name:e.name.slice(0,60),
+        version:/^\d+(\.\d+){0,3}$/.test(e.version)?e.version:"0.0.1",
+        icon:String(e.icon||e.name[0]||"E").slice(0,2).toUpperCase(),
+        desc:String(e.desc||"").slice(0,240),permissions:perms,local:true,
+        entryHtml:typeof e.entryHtml==="string"?e.entryHtml.slice(0,120):null,
+        html:typeof e.html==="string"&&e.html.length<=262144?e.html:null};
+    }
+  }
+  if(!raw.installed||typeof raw.installed!=="object")return out;
   for(const id of Object.keys(raw.installed)){
-    const entry=extCatalogEntry(id); if(!entry)continue; /* unknown ids dropped */
+    const entry=extCatalogEntry(id)||out.local[id]; if(!entry)continue;
     const rec=raw.installed[id]; if(!rec||typeof rec!=="object")continue;
     const perms=Array.isArray(rec.permissions)
       ?rec.permissions.filter(p=>entry.permissions.includes(p)):[];
-    out.installed[id]={version:entry.version,enabled:rec.enabled===true,
-      permissions:perms,installedAt:typeof rec.installedAt==="number"?rec.installedAt:0};
+    out.installed[id]={version:typeof rec.version==="string"&&/^\d+(\.\d+){0,3}$/.test(rec.version)?rec.version:entry.version,
+      enabled:rec.enabled===true,permissions:perms,
+      installedAt:typeof rec.installedAt==="number"?rec.installedAt:0,
+      allowPrivate:rec.allowPrivate===true,allowSearch:rec.allowSearch===true,
+      updateVersion:typeof rec.updateVersion==="string"&&/^\d+(\.\d+){0,3}$/.test(rec.updateVersion)?rec.updateVersion:null};
   }
   return out;
 }
-function extInstall(state,id,grantedPermissions,now){
-  const entry=extCatalogEntry(id); if(!entry)return null;
+function extAllEntries(state){
   const s=sanitizeExtState(state);
+  return [...EXT_CATALOG,...Object.values(s.local)];
+}
+function extEntry(state,id){
+  return extCatalogEntry(id)||sanitizeExtState(state).local[id]||null;
+}
+function extInstall(state,id,grantedPermissions,now,localEntry){
+  const s=sanitizeExtState(state);
+  if(localEntry&&localEntry.id===id&&localEntry.local)s.local[id]=localEntry;
+  const entry=extCatalogEntry(id)||s.local[id]; if(!entry)return null;
   const perms=(grantedPermissions||[]).filter(p=>entry.permissions.includes(p));
   if(!perms.length)return null; /* install needs at least one granted permission */
+  const prev=s.installed[id]||{};
   s.installed[id]={version:entry.version,enabled:true,permissions:perms,
-    installedAt:typeof now==="number"?now:Date.now()};
+    installedAt:typeof now==="number"?now:Date.now(),
+    allowPrivate:prev.allowPrivate===true,allowSearch:prev.allowSearch===true,
+    updateVersion:null};
   return s;
 }
 function extSetEnabled(state,id,enabled){
@@ -54,7 +86,12 @@ function extSetEnabled(state,id,enabled){
 function extRemove(state,id){
   const s=sanitizeExtState(state);
   if(!s.installed[id])return null;
-  delete s.installed[id]; return s;
+  delete s.installed[id]; delete s.local[id]; return s;
+}
+function extSetFlag(state,id,flag,value){
+  const s=sanitizeExtState(state);
+  if(!s.installed[id]||!["allowPrivate","allowSearch"].includes(flag))return null;
+  s.installed[id][flag]=value===true; return s;
 }
 function extRevokePermission(state,id,perm){
   const s=sanitizeExtState(state);
@@ -140,6 +177,117 @@ function extRuntimeDoc(nonce){
 }
 const KatExt={EXT_CATALOG,EXT_PERMISSION_TEXT,EXT_BRIDGE_METHODS,extCatalogEntry,
   sanitizeExtState,extInstall,extSetEnabled,extRemove,extRevokePermission,
-  extCan,extEnabledCount,validateBridgeMessage,extRuntimeDoc};
+  extCan,extEnabledCount,extAllEntries,extEntry,extSetFlag,validateBridgeMessage,extRuntimeDoc};
 if(typeof module!=="undefined"&&module.exports)module.exports=KatExt;
 if(typeof window!=="undefined")window.KatExt=KatExt;
+
+/* ---- Extensions manager v2 (Ivan 2026-12-29, Opera-style clean-room) ----
+ * Load unpacked (zip/folder/.katinet-ext.json), Pack export, Update check,
+ * filters, developer mode, private/search access flags. Arbitrary unpacked
+ * code runs ONLY in the sandboxed iframe (allow-scripts, CSP connect-src
+ * 'none', opaque origin): no keys, no network, no storage, bridge-only. */
+const EXT_ALL_PERMISSIONS=["account","balance","sign-request","panel"];
+function extVersionCmp(a,b){const pa=String(a||"0").split(".").map(x=>parseInt(x,10)||0),
+  pb=String(b||"0").split(".").map(x=>parseInt(x,10)||0);
+  for(let i=0;i<Math.max(pa.length,pb.length);i++){const d=(pa[i]||0)-(pb[i]||0);if(d)return d<0?-1:1}return 0}
+function extSlug(name){return String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-")
+  .replace(/^-+|-+$/g,"").slice(0,40)||"extension"}
+/* Validate an unpacked manifest (KATINET format or Chrome MV3-ish).
+ * Returns {ok, entry} or {ok:false,error}. Permissions are mapped onto the
+ * KATINET bridge set; anything else is dropped and reported, never granted. */
+function validateExtManifest(manifest,files){
+  if(!manifest||typeof manifest!=="object")return{ok:false,error:"manifest.json is not an object"};
+  const name=typeof manifest.name==="string"?manifest.name.trim():"";
+  if(!name||name.length>60||name.startsWith("__MSG_"))
+    return{ok:false,error:"manifest name missing or invalid"};
+  const version=String(manifest.version||"").trim();
+  if(!/^\d+(\.\d+){0,3}$/.test(version))return{ok:false,error:"manifest version invalid (use 1.0.0 style)"};
+  const desc=typeof manifest.description==="string"?manifest.description.slice(0,240):"";
+  const rawPerms=[...(Array.isArray(manifest.permissions)?manifest.permissions:[]),
+    ...(Array.isArray(manifest.katinetPermissions)?manifest.katinetPermissions:[])];
+  const perms=[],dropped=[];
+  for(const p of rawPerms){const s=String(p);
+    if(EXT_ALL_PERMISSIONS.includes(s)){if(!perms.includes(s))perms.push(s)}
+    else if(!dropped.includes(s))dropped.push(s)}
+  if(!perms.includes("panel"))perms.push("panel");
+  let entryHtml=null;
+  const wanted=[manifest.katinetEntry,manifest.action&&manifest.action.default_popup,
+    manifest.browser_action&&manifest.browser_action.default_popup,"popup.html","index.html"]
+    .filter(x=>typeof x==="string"&&x);
+  const fileNames=files?Object.keys(files):[];
+  for(const w of wanted){const hit=fileNames.find(f=>f===w||f.endsWith("/"+w));
+    if(hit){entryHtml=hit;break}}
+  const id="local-"+extSlug(manifest.katinetId||name);
+  return{ok:true,droppedPermissions:dropped,entry:{id,name,version,
+    icon:(name[0]||"E").toUpperCase(),desc:desc||"Unpacked extension (local, sandboxed).",
+    permissions:perms,local:true,entryHtml}};
+}
+/* Pack: export an installed/local extension as a portable JSON bundle that
+ * Load unpacked can re-install. Never includes keys/vaults/permissions grants. */
+function packExtension(entry,files){
+  if(!entry||!entry.id)return null;
+  return{katinetExtPack:1,packedAt:new Date().toISOString(),
+    manifest:{name:entry.name,version:entry.version,description:entry.desc||"",
+      katinetId:entry.id.replace(/^local-/,""),katinetPermissions:entry.permissions,
+      katinetEntry:entry.entryHtml||"popup.html"},
+    files:files||{}};
+}
+function validateExtPack(pack){
+  if(!pack||pack.katinetExtPack!==1)return{ok:false,error:"not a KATINET extension pack"};
+  return validateExtManifest(pack.manifest,pack.files||{});
+}
+/* Update check: catalog entries compare against bundled catalog version;
+ * local entries compare against a newer manifest the user loads. Honest:
+ * no network catalog exists yet, so "up to date" means bundled/latest loaded. */
+function extUpdateCheck(state){
+  const s=sanitizeExtState(state),out={};
+  for(const id of Object.keys(s.installed)){
+    const rec=s.installed[id],cat=extCatalogEntry(id);
+    if(cat)out[id]={updateAvailable:extVersionCmp(rec.version,cat.version)<0,
+      current:rec.version,latest:cat.version};
+    else out[id]={updateAvailable:!!rec.updateVersion&&
+      extVersionCmp(rec.version,rec.updateVersion)<0,
+      current:rec.version,latest:rec.updateVersion||rec.version};
+  }
+  return out;
+}
+const EXT_FILTERS=["all","updates","development","enabled","disabled"];
+function extFilterList(entries,state,filter,query){
+  const s=sanitizeExtState(state),updates=extUpdateCheck(s);
+  const q=String(query||"").trim().toLowerCase();
+  return (entries||[]).filter(e=>{
+    const rec=s.installed[e.id];
+    if(q&&!(e.name+" "+(e.desc||"")).toLowerCase().includes(q))return false;
+    if(filter==="enabled")return !!(rec&&rec.enabled);
+    if(filter==="disabled")return !!(rec&&!rec.enabled);
+    if(filter==="development")return !!e.local;
+    if(filter==="updates")return !!(rec&&updates[e.id]&&updates[e.id].updateAvailable);
+    return true;
+  });
+}
+const EXT_SHORTCUTS=[
+ {keys:"Ctrl/Cmd + K",action:"Focus KATINET address bar"},
+ {keys:"Ctrl/Cmd + Shift + E",action:"Open Extensions manager"},
+ {keys:"Ctrl/Cmd + Shift + W",action:"Open Web Wallet"},
+ {keys:"Esc",action:"Close open panel / dropdown"},
+];
+Object.assign(KatExt,{EXT_ALL_PERMISSIONS,EXT_FILTERS,EXT_SHORTCUTS,extVersionCmp,
+  extSlug,validateExtManifest,packExtension,validateExtPack,extUpdateCheck,extFilterList});
+/* Wrap unpacked extension HTML in the sandbox: CSP no-network injected,
+ * bridge helper exposed as window.katinet.call(method,params). The code
+ * itself is untrusted — opaque origin, no storage, no parent DOM. */
+function extSandboxDoc(html,nonce){
+  const safeNonce=String(nonce).replace(/[^a-zA-Z0-9-]/g,"");
+  const csp="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\">";
+  const bridge="<script>\"use strict\";var __n=\""+safeNonce+"\",__s=0,__p={};"+
+   "window.katinet={call:function(m,params){return new Promise(function(res){var id=\"r\"+(++__s);__p[id]=res;"+
+   "parent.postMessage({katinetExt:1,nonce:__n,id:id,method:m,params:params||{}},\"*\");"+
+   "setTimeout(function(){if(__p[id]){delete __p[id];res({ok:false,error:\"no answer\"})}},120000)})}};"+
+   "addEventListener(\"message\",function(e){var m=e.data;if(!m||m.katinetReply!==1)return;"+
+   "var r=__p[m.id];if(r){delete __p[m.id];r(m)}});<\/script>";
+  let doc=String(html||"").slice(0,262144);
+  if(/<head[^>]*>/i.test(doc))doc=doc.replace(/<head[^>]*>/i,m=>m+csp+bridge);
+  else doc="<!doctype html><html><head><meta charset=utf-8>"+csp+bridge+"</head><body>"+doc+"</body></html>";
+  return doc;
+}
+KatExt.extSandboxDoc=extSandboxDoc;

@@ -278,8 +278,65 @@ assert.ok(!/mnemonic|privateKey|seed phrase/i.test(doc)); n++;
 assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(extSrc)); n++;
 assert.ok(!/localStorage/.test(doc)); n++;
 // UI wiring in index.html
-for (const x of ["extBtn","extPanel","extList","extSettings","extRuntimePanel",
+for (const x of ["extBtn","extMenu","extMenuManage","extManager","extMgrList",
   "extFrame","extInstallFlow","extOpenRuntime","extPermPrompt","kwExtensionsBtn",
   "Manage extensions","sandbox=\"allow-scripts\" title=\"KATINET extension panel\""])
   { assert.ok(html.includes(x), "missing " + x); n++; }
+
+// ---- Extensions manager v2 (Ivan 2026-12-29 Opera-style) ----
+const vm = KatExt.validateExtManifest(
+  {name:"My Tool",version:"1.2.0",description:"d",permissions:["account","tabs","<all_urls>"],
+   action:{default_popup:"popup.html"}}, {"popup.html":"<h1>x</h1>"});
+eq(vm.ok,true); eq(vm.entry.id,"local-my-tool");
+eq(vm.entry.permissions,["account","panel"]); /* tabs/<all_urls> dropped, never granted */
+eq(vm.droppedPermissions,["tabs","<all_urls>"]); eq(vm.entry.entryHtml,"popup.html");
+eq(KatExt.validateExtManifest({version:"1.0"},{}).ok,false);
+eq(KatExt.validateExtManifest({name:"X",version:"abc"},{}).ok,false);
+eq(KatExt.validateExtManifest(null,{}).ok,false);
+let ls = KatExt.extInstall(null, vm.entry.id, vm.entry.permissions, 1,
+  {...vm.entry, html:"<h1>x</h1>"});
+eq(KatExt.extCan(ls,"local-my-tool","account"),true);
+eq(KatExt.extAllEntries(ls).length,2);
+eq(KatExt.extEntry(ls,"local-my-tool").name,"My Tool");
+ls = KatExt.extSetFlag(ls,"local-my-tool","allowPrivate",true);
+eq(ls.installed["local-my-tool"].allowPrivate,true);
+eq(KatExt.extSetFlag(ls,"local-my-tool","evil",true),null);
+const pack = KatExt.packExtension(KatExt.extEntry(ls,"local-my-tool"),
+  {"popup.html":"<h1>x</h1>"});
+eq(pack.katinetExtPack,1);
+eq(KatExt.validateExtPack(pack).entry.id,"local-my-tool");
+assert.ok(!/mnemonic|privateKey|vault/i.test(JSON.stringify(pack))); n++;
+eq(KatExt.validateExtPack({katinetExtPack:2}).ok,false);
+eq(KatExt.extVersionCmp("1.0.0","1.0.1"),-1);
+eq(KatExt.extVersionCmp("2.0","1.9.9"),1); eq(KatExt.extVersionCmp("1.2","1.2.0"),0);
+let us = KatExt.extInstall(null,"kat-wallet",["panel"],1);
+us.installed["kat-wallet"].version="0.9.0"; /* older than catalog 1.0.0 */
+eq(KatExt.extUpdateCheck(us)["kat-wallet"].updateAvailable,true);
+eq(KatExt.extFilterList(KatExt.extAllEntries(us),us,"updates","").map(e=>e.id),["kat-wallet"]);
+eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"development","").map(e=>e.id),["local-my-tool"]);
+eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"enabled","my").length,1);
+eq(KatExt.extFilterList(KatExt.extAllEntries(ls),ls,"disabled","").length,0);
+eq(KatExt.EXT_FILTERS,["all","updates","development","enabled","disabled"]);
+const sdoc = KatExt.extSandboxDoc("<html><head></head><body><script>fetch('https://evil.example')<\/script></body></html>","nonce9");
+assert.ok(sdoc.includes("connect-src 'none'")); n++;
+assert.ok(sdoc.includes("window.katinet")); n++;
+assert.ok(sdoc.includes("nonce9")); n++;
+/* tampered local state sanitized: bad id dropped, oversized html dropped */
+const tampered2 = KatExt.sanitizeExtState({devMode:true,
+  local:{"evil":{name:"E",version:"1.0",permissions:["panel"]},
+         "local-big":{name:"B",version:"1.0",permissions:["panel","root"],
+                      html:"x".repeat(300000)}},
+  installed:{"local-big":{version:"1.0",enabled:true,permissions:["panel","root"]}}});
+eq(Object.keys(tampered2.local),["local-big"]);
+eq(tampered2.local["local-big"].html,null);
+eq(tampered2.installed["local-big"].permissions,["panel"]);
+eq(tampered2.devMode,true);
+/* manager UI wiring */
+for (const x of ["Load unpacked","Pack extension","Developer mode","My extensions",
+  "Keyboard shortcuts","Get more extensions","Allow in private windows",
+  "Allow access to search page results","extLoadUnpacked","extPack","extUpdateAll",
+  "extSearch","extFilters","extWalletNative","ewUnlockBtn","kati.extWalletVault.v1",
+  "Standalone extension wallet"])
+  { assert.ok(html.includes(x), "missing mgr " + x); n++; }
+
 console.log("KATI tests PASS", n + "/" + n);

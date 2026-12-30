@@ -89,6 +89,29 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 #extPermModal .box{background:#101018;border:1px solid #33334a;border-radius:20px;max-width:420px;width:100%;padding:20px}
 #extPermModal li{margin:7px 0}
 #extFrame{width:100%;height:calc(100dvh - 150px);border:0;border-radius:16px;background:#0b0b14}
+/* Extensions dropdown + full manager (Opera-style clean-room, Ivan 2026-12-29) */
+#extMenu{position:fixed;top:54px;right:10px;z-index:90;width:min(340px,94vw);background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none}
+#extMenu h4{margin:2px 0 8px}#extMenu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;padding:9px 6px;border-radius:10px}
+#extMenu .mi:hover{background:#1a1a28}#extMenu hr{border:0;border-top:1px solid #26263a;margin:8px 0}
+#extManager{position:fixed;inset:0;z-index:70;background:#0a0a12;display:none;overflow:auto}
+#extManager .top{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid #26263a;flex-wrap:wrap;position:sticky;top:0;background:#0a0a12}
+#extManager .top h2{margin:0;font-size:20px}#extManager .top input[type=search]{flex:1;min-width:180px;max-width:460px;margin-left:auto;background:#000;color:var(--ink);border:1px solid #33334a;border-radius:99px;padding:9px 16px}
+#extManager .wrap{display:grid;grid-template-columns:190px 1fr;gap:0;max-width:1180px;margin:0 auto}
+#extManager .side{padding:22px 18px;border-right:1px solid #1e1e2e}
+#extManager .side button{display:block;background:transparent;border:0;color:var(--cyan);padding:7px 0;text-align:left}
+#extManager .side button.on{color:var(--ink);font-weight:800}
+#extManager .body{padding:22px}
+#extManager .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#extManager .toolbar .sp{flex:1}
+#extManager .filters{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+#extManager .filters button{border-radius:99px;padding:7px 16px}
+#extManager .filters button.on{background:#3b2fd4;border-color:#3b2fd4;color:#fff;font-weight:800}
+.mgrCard{background:#1c1c26;border:1px solid #2c2c3c;border-radius:14px;padding:18px;margin:14px 0;display:flex;gap:16px}
+.mgrCard .ic{width:52px;height:52px;border-radius:14px;background:#000;border:2px solid var(--red);color:var(--cyan);font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;flex:none}
+.mgrCard h4{margin:0}.mgrCard .ver{color:var(--mute);font-size:13px}
+.mgrCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.mgrCard label.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px;margin-top:10px}
+@media(max-width:720px){#extManager .wrap{grid-template-columns:1fr}#extManager .side{border-right:0;display:flex;gap:16px;padding:12px 18px}}
 </style></head><body>
 <header>
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
@@ -112,7 +135,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 <div class="panel" id="walletPanel">
 <h3><span class="extIcon" aria-hidden="true">K</span>KAT Wallet extension</h3>
 <p id="walletState">Checking…</p>
-<p>KAT Wallet installs <b>right here inside KATINET</b> — tap Install, approve its permissions, done. No Chrome, no zip, no load-unpacked. It runs sandboxed (no network, no keys inside it) and asks you before it sees your address or requests a send; signing stays in the built-in <b>Web Wallet</b>.</p>
+<p>KAT Wallet installs <b>right here inside KATINET</b> — tap Install, approve its permissions, done. No Chrome, no zip, no load-unpacked. It runs sandboxed (no network, no keys inside it) and asks you before it sees your address or requests a send; It has its <b>own vault/unlock</b> — open the extension or the Web Wallet, your choice. Manage it from 🧩 Extensions → Manage extensions.</p>
 <p class="row" style="display:flex;gap:8px;flex-wrap:wrap">
 <button id="walletConnect">Install in KATINET</button>
 <button id="walletManage">Manage extensions</button></p>
@@ -125,25 +148,85 @@ Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" r
 Inside KATINET you never need this — the native extension above is the way.</small></p></details>
 </div>
 
-<div class="panel sidePanel" id="extPanel">
-<div class="kw">
- <div class="dots"><i></i><i></i><i></i><button id="extClose" title="Close extensions" style="margin-left:auto">✕</button></div>
- <h3>🧩 Extensions</h3>
- <p class="sub">Install inside KATINET. Extensions run sandboxed: no network, no storage, no keys — every account/sign request needs your approval here. Only extensions shipped with KATINET can install (a web page cannot safely run arbitrary third-party extension code; that limit is stated, not hidden).</p>
- <div id="extList"></div>
- <h4 style="margin:18px 0 6px">Extension settings</h4>
- <div id="extSettings"><p><small>Nothing installed yet.</small></p></div>
- <p><small>Removing an extension deletes its install record and permissions on this device. Your Web Wallet and funds are never touched by extensions.</small></p>
-</div>
-</div>
-
 <div class="panel sidePanel" id="extRuntimePanel">
 <div class="kw">
  <div class="dots"><i></i><i></i><i></i><button id="extRuntimeClose" title="Close extension" style="margin-left:auto">✕</button></div>
  <h3 id="extRuntimeTitle">Extension</h3>
  <p class="sub">Sandboxed panel · bridge requests need your approval in KATINET</p>
  <iframe id="extFrame" sandbox="allow-scripts" title="KATINET extension panel"></iframe>
+ <div id="extWalletNative" style="display:none">
+  <p class="sub">Standalone extension wallet · own encrypted vault on this device · testnet. Separate from the Web Wallet — open either one, your choice.</p>
+  <div id="ewHome">
+   <p id="ewState">No extension wallet yet.</p>
+   <button class="kwBig" id="ewCreateBtn">Create extension wallet</button>
+   <button class="kwGhost" id="ewImportBtn">Import 12/24 words</button>
+   <input class="kwField" id="ewPwUnlock" type="password" placeholder="Extension wallet password" style="display:none">
+   <button class="kwBig" id="ewUnlockBtn" style="display:none">Unlock</button>
+  </div>
+  <div id="ewSetup" style="display:none">
+   <textarea class="kwField" id="ewWords" rows="3" placeholder="Recovery words (import) — or leave empty and tap Generate" autocomplete="off"></textarea>
+   <button class="kwGhost" id="ewGenBtn">Generate 12 words (shown once — write them down)</button>
+   <p id="ewGenOut" class="kwWarn" style="display:none"></p>
+   <input class="kwField" id="ewPw1" type="password" placeholder="New password (8+ characters)">
+   <input class="kwField" id="ewPw2" type="password" placeholder="Confirm password">
+   <button class="kwBig" id="ewSaveBtn">Save encrypted vault + open</button>
+   <button class="kwGhost" id="ewSetupBack">← Back</button>
+  </div>
+  <div id="ewMain" style="display:none">
+   <p class="kwTotal">SPENDABLE · TESTNET</p>
+   <p class="kwBal"><span id="ewBalance">…</span> <small>KAT</small></p>
+   <p class="kwAddr" id="ewAddr"></p>
+   <button class="kwGhost" id="ewCopyBtn">Copy receive address</button>
+   <button class="kwGhost" id="ewRefreshBtn">Refresh balance</button>
+   <h4>Send</h4>
+   <input class="kwField" id="ewTo" placeholder="Recipient tkat1…" autocomplete="off">
+   <input class="kwField" id="ewAmt" placeholder="Amount KAT" inputmode="decimal">
+   <button class="kwBig" id="ewSendBtn">Review + send</button>
+   <p><small id="ewNote"></small></p>
+   <button class="kwGhost" id="ewLockBtn">Lock extension wallet</button>
+  </div>
+ </div>
 </div>
+</div>
+
+<div id="extMenu" role="menu" aria-label="Extensions menu">
+ <h4>🧩 Extensions</h4><div id="extMenuList"></div><hr>
+ <button class="mi" id="extMenuManage">⚙ Manage extensions</button>
+ <button class="mi" id="extMenuGet">＋ Get more extensions</button>
+</div>
+
+<div id="extManager" aria-label="Extensions manager">
+ <div class="top"><span class="extIcon" aria-hidden="true">🧩</span><h2>Extensions</h2>
+  <input type="search" id="extSearch" placeholder="Search extensions" autocomplete="off">
+  <label style="display:flex;gap:8px;align-items:center">Developer mode
+   <button class="tgl" id="extDevMode" aria-label="Toggle developer mode"></button></label>
+  <button id="extMgrClose" title="Close extensions manager">✕</button></div>
+ <div class="wrap">
+  <nav class="side">
+   <button data-extview="mine" class="on">My extensions</button>
+   <button data-extview="shortcuts">Keyboard shortcuts</button>
+   <button data-extview="get">Get more extensions</button>
+  </nav>
+  <div class="body">
+   <div id="extViewMine">
+    <div class="toolbar" id="extDevTools" style="display:none">
+     <button id="extLoadUnpacked">Load unpacked</button>
+     <button id="extPack">Pack extension</button>
+     <span class="sp"></span><button id="extUpdateAll">Update</button>
+    </div>
+    <p><small id="extDevHint">Turn on Developer mode for Load unpacked / Pack extension / Update. Unpacked extensions run sandboxed: no network, no storage, no keys — bridge requests need your approval.</small></p>
+    <input type="file" id="extFileZip" accept=".zip,.json,application/zip,application/json" style="display:none">
+    <input type="file" id="extFileDir" webkitdirectory style="display:none">
+    <div class="filters" id="extFilters"></div>
+    <h3 id="extListTitle">All Extensions</h3>
+    <div id="extMgrList"></div>
+   </div>
+   <div id="extViewShortcuts" style="display:none"><h3>Keyboard shortcuts</h3><div id="extShortcutList"></div></div>
+   <div id="extViewGet" style="display:none"><h3>Get more extensions</h3>
+    <p><small>Catalog extensions shipped with KATINET. Developer mode → Load unpacked installs your own sandboxed extension from a .zip, folder, or .katinet-ext.json pack.</small></p>
+    <div id="extCatalogList"></div></div>
+  </div>
+ </div>
 </div>
 
 <div id="extPermModal"><div class="box">
@@ -700,9 +783,10 @@ $("inspectBtn").onclick=()=>{const p=$("inspect");
   p.textContent=lastInspect||"Nothing resolved yet."};
 /* ---- KATINET-native extensions (install inside KATINET, sandboxed) ---- */
 const EXT_KEY="kati.extensions.v1";
-let walletConnected=null, extNonce=null, extAccountApproved=false;
+let walletConnected=null, extNonce=null, extAccountApproved=false, extRuntimeId=null, extFilter="all", extView="mine";
 const extState=()=>KatExt.sanitizeExtState(store.get(EXT_KEY,null));
 const extSave=s=>{store.set(EXT_KEY,s);refreshWallet();renderExtensions()};
+const extEntryOf=id=>KatExt.extEntry(extState(),id);
 const katWalletRec=()=>extState().installed["kat-wallet"]||null;
 function refreshWallet(){
   const rec=katWalletRec(), prov=katProvider(window);
@@ -739,23 +823,32 @@ function extPermPrompt(title,body,perms){
     $("extPermDeny").onclick=()=>{$("extPermModal").style.display="none";res(false)};
   });
 }
-async function extInstallFlow(id){
-  const entry=KatExt.extCatalogEntry(id);if(!entry)return;
+async function extInstallFlow(id,localEntry){
+  const entry=localEntry||extEntryOf(id);if(!entry)return;
   const ok=await extPermPrompt("Install "+entry.name+" in KATINET?",
     entry.name+" v"+entry.version+" will be allowed to:",entry.permissions);
   if(!ok)return banner("Install cancelled — nothing was installed.");
-  const s=KatExt.extInstall(extState(),id,entry.permissions);
+  const s=KatExt.extInstall(extState(),id,entry.permissions,Date.now(),localEntry||null);
   if(!s)return banner("Install failed.",true);
-  extSave(s);banner(entry.name+" installed in KATINET ✓ Open it from 🧩 Extensions.");
+  extSave(s);banner(entry.name+" installed in KATINET ✓ Open it from the 🧩 Extensions menu.");
 }
 function extOpenRuntime(id){
-  const entry=KatExt.extCatalogEntry(id),rec=extState().installed[id];
-  if(!entry||!rec)return banner("Install it first from 🧩 Extensions.");
-  if(!rec.enabled)return banner(entry.name+" is disabled. Turn it on in 🧩 Extensions.",true);
-  extNonce="n"+Math.random().toString(36).slice(2)+Date.now().toString(36);
-  extAccountApproved=false;
+  const entry=extEntryOf(id),rec=extState().installed[id];
+  if(!entry||!rec)return banner("Install it first from 🧩 Extensions → Manage extensions.");
+  if(!rec.enabled)return banner(entry.name+" is disabled. Turn it on in Manage extensions.",true);
+  extRuntimeId=id;extAccountApproved=false;
+  $("extMenu").style.display="none";
   $("extRuntimeTitle").textContent=entry.name;
-  $("extFrame").srcdoc=KatExt.extRuntimeDoc(extNonce);
+  if(id==="kat-wallet"){ /* standalone: own vault/unlock, no Web Wallet needed */
+    $("extFrame").style.display="none";$("extFrame").removeAttribute("srcdoc");
+    $("extWalletNative").style.display="block";ewRefreshHome();
+  }else{
+    $("extWalletNative").style.display="none";$("extFrame").style.display="block";
+    extNonce="n"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+    $("extFrame").srcdoc=entry.local&&entry.html
+      ?KatExt.extSandboxDoc(entry.html,extNonce)
+      :KatExt.extRuntimeDoc(extNonce);
+  }
   $("extRuntimePanel").style.display="block";
 }
 function extReply(id,ok,result,error){
@@ -768,7 +861,7 @@ window.addEventListener("message",async e=>{
   if(!f||e.source!==f.contentWindow||!extNonce)return; /* only our extension iframe */
   const v=KatExt.validateBridgeMessage(e.data,extNonce);
   if(!v.ok)return; /* silent drop: bad nonce/schema/method never answered */
-  const id="kat-wallet";
+  const id=extRuntimeId; if(!id)return;
   const need={getAccount:"account",getBalance:"balance",requestSign:"sign-request"}[v.method];
   if(need&&!KatExt.extCan(extState(),id,need))
     return extReply(v.id,false,null,"Permission not granted. Check 🧩 Extensions settings.");
@@ -779,20 +872,23 @@ window.addEventListener("message",async e=>{
   if(current&&currentVerdict!=="verified"&&v.method!=="getBalance")
     return extReply(v.id,false,null,"Blocked on this name: not VERIFIED. Connect from Home or a VERIFIED site.");
   if(v.method==="getAccount"){
-    if(typeof biWallet==="undefined"||!biWallet)
-      return extReply(v.id,false,null,"Web Wallet is locked. Open Web Wallet and unlock first, then Connect again.");
+    if(!ewWallet&&(typeof biWallet==="undefined"||!biWallet))
+      return extReply(v.id,false,null,"No wallet unlocked. Open the KAT Wallet extension or Web Wallet and unlock first.");
     if(!extAccountApproved){
       const ok=await extPermPrompt("Share your address with KAT Wallet?",
         "KAT Wallet extension is asking to see your receive address:",["account"]);
       if(!ok)return extReply(v.id,false,null,"You declined sharing your address.");
       extAccountApproved=true;
     }
-    const addr=kwAddrs()[0].address;walletConnected=addr;refreshWallet();
+    const addr=ewWallet?ewWallet.addressEntry("p2wpkh",0,0).address:kwAddrs()[0].address;walletConnected=addr;refreshWallet();
     return extReply(v.id,true,{address:addr});
   }
   if(v.method==="getBalance"){
+    if(ewWallet){try{const d=await biFetchAddress(ewWallet.addressEntry("p2wpkh",0,0).address);
+      return extReply(v.id,true,{balanceText:fmtKat(d.spendableSat)+" KAT"})}
+      catch(e){return extReply(v.id,false,null,"balance unknown — no gateway answered")}}
     if(typeof biWallet==="undefined"||!biWallet)
-      return extReply(v.id,false,null,"Web Wallet is locked — balance unknown.");
+      return extReply(v.id,false,null,"No wallet unlocked — balance unknown.");
     const t=$("biBalance").textContent;
     return extReply(v.id,true,{balanceText:(t&&t!=="…"?t+" KAT":"balance loading — open Web Wallet")});
   }
@@ -810,70 +906,219 @@ window.addEventListener("message",async e=>{
     return extReply(v.id,true,{reviewOpened:true});
   }
 });
+function extCardEl(entry){
+  const s=extState(),rec=s.installed[entry.id];
+  const upd=KatExt.extUpdateCheck(s)[entry.id];
+  const card=document.createElement("div");card.className="mgrCard";
+  const ic=document.createElement("div");ic.className="ic";ic.textContent=entry.icon;card.appendChild(ic);
+  const main=document.createElement("div");main.style.flex="1";
+  const h=document.createElement("h4");h.textContent=entry.name;main.appendChild(h);
+  const ver=document.createElement("div");ver.className="ver";
+  ver.textContent="Version "+(rec?rec.version:entry.version)+(entry.local?" · unpacked (local)":"")+
+    (rec?(rec.enabled?"":" · disabled"):" · not installed")+
+    (upd&&upd.updateAvailable?" · update available v"+upd.latest:"");
+  main.appendChild(ver);
+  const d=document.createElement("p");d.innerHTML="<small></small>";
+  d.querySelector("small").textContent=entry.desc;main.appendChild(d);
+  const row=document.createElement("div");row.className="row";
+  const mk=(label,fn,dis)=>{const b=document.createElement("button");b.textContent=label;
+    if(dis)b.disabled=true;b.onclick=fn;row.appendChild(b);return b};
+  if(!rec){mk("Install in KATINET",()=>extInstallFlow(entry.id));}
+  else{
+    mk("Open",()=>extOpenRuntime(entry.id),!rec.enabled);
+    mk("Details",async()=>{await extPermPrompt(entry.name+" v"+rec.version,
+      (entry.local?"Unpacked local extension, sandboxed. ":"Catalog extension. ")+
+      "Installed "+(rec.installedAt?new Date(rec.installedAt).toLocaleString():"—")+
+      ". Permissions granted:",rec.permissions)});
+    mk(rec.enabled?"Disable":"Enable",()=>{
+      const ns=KatExt.extSetEnabled(extState(),entry.id,!rec.enabled);
+      if(ns){extSave(ns);if(rec.enabled&&extRuntimeId===entry.id){
+        $("extRuntimePanel").style.display="none";extNonce=null;extRuntimeId=null;walletConnected=null;refreshWallet()}
+        banner(entry.name+(rec.enabled?" disabled.":" enabled ✓"))}});
+    mk("Remove",async()=>{const ok=await extPermPrompt("Remove "+entry.name+"?",
+      "This deletes its install record and permissions on this device. Your wallets and funds are not touched.",[]);
+      if(!ok)return;const ns=KatExt.extRemove(extState(),entry.id);
+      if(ns){extSave(ns);if(extRuntimeId===entry.id){extRuntimeId=null;extNonce=null;
+        $("extRuntimePanel").style.display="none"}walletConnected=null;refreshWallet();
+        banner(entry.name+" removed from KATINET.")}});
+    mk("Update",()=>extUpdateOne(entry.id),!(upd&&upd.updateAvailable));
+    const tgl=document.createElement("button");
+    tgl.className="tgl"+(rec.enabled?" on":"");tgl.title=rec.enabled?"Disable":"Enable";
+    tgl.setAttribute("aria-label",(rec.enabled?"Disable ":"Enable ")+entry.name);
+    tgl.onclick=()=>{const ns=KatExt.extSetEnabled(extState(),entry.id,!rec.enabled);
+      if(ns)extSave(ns)};
+    row.appendChild(tgl);
+    main.appendChild(row);
+    for(const [flag,label] of [["allowPrivate","Allow in private windows"],
+        ["allowSearch","Allow access to search page results"]]){
+      const lab=document.createElement("label");lab.className="chk";
+      const cb=document.createElement("input");cb.type="checkbox";cb.checked=!!rec[flag];
+      cb.onchange=()=>{const ns=KatExt.extSetFlag(extState(),entry.id,flag,cb.checked);
+        if(ns)extSave(ns)};
+      lab.append(cb,document.createTextNode(label));main.appendChild(lab);
+    }
+    const perms=document.createElement("div");perms.className="row";
+    entry.permissions.forEach(p=>{
+      const lab=document.createElement("small");
+      lab.textContent=(rec.permissions.includes(p)?"✓ ":"✕ ")+(KatExt.EXT_PERMISSION_TEXT[p]||p);
+      perms.appendChild(lab);
+      if(rec.permissions.includes(p)){const rv=document.createElement("button");
+        rv.textContent="Revoke "+p;
+        rv.onclick=()=>{const ns=KatExt.extRevokePermission(extState(),entry.id,p);
+          if(ns){extSave(ns);banner("Permission revoked: "+p)}};
+        perms.appendChild(rv)}
+    });
+    main.appendChild(perms);
+    card.appendChild(main);return card;
+  }
+  main.appendChild(row);card.appendChild(main);return card;
+}
 function renderExtensions(){
-  const s=extState(),list=$("extList"),set=$("extSettings");
-  if(!list)return;list.innerHTML="";set.innerHTML="";
-  let anyInstalled=false;
-  KatExt.EXT_CATALOG.forEach(entry=>{
-    const rec=s.installed[entry.id];
-    const card=document.createElement("div");card.className="extCard";
-    const head=document.createElement("h4");
-    head.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
-    head.querySelector(".extIcon").textContent=entry.icon;
-    head.appendChild(document.createTextNode(entry.name+" "));
-    const ver=document.createElement("small");ver.textContent="v"+entry.version+
-      (rec?(rec.enabled?" · installed ✓":" · installed, disabled"):" · not installed");
-    head.appendChild(ver);card.appendChild(head);
-    const d=document.createElement("p");d.innerHTML="<small></small>";
-    d.querySelector("small").textContent=entry.desc;card.appendChild(d);
-    const row=document.createElement("div");row.className="row";
-    if(!rec){
-      const b=document.createElement("button");b.textContent="Install in KATINET";
-      b.onclick=()=>extInstallFlow(entry.id);row.appendChild(b);
-    }else{
-      anyInstalled=true;
-      const open=document.createElement("button");open.textContent="Open";
-      open.disabled=!rec.enabled;open.onclick=()=>extOpenRuntime(entry.id);
-      const tgl=document.createElement("button");
-      tgl.className="tgl"+(rec.enabled?" on":"");
-      tgl.title=rec.enabled?"Disable":"Enable";
-      tgl.setAttribute("aria-label",(rec.enabled?"Disable ":"Enable ")+entry.name);
-      tgl.onclick=()=>{const ns=KatExt.extSetEnabled(extState(),entry.id,!rec.enabled);
-        if(ns){extSave(ns);if(rec.enabled){walletConnected=null;
-          $("extRuntimePanel").style.display="none";extNonce=null;refreshWallet()}
-          banner(entry.name+(rec.enabled?" disabled.":" enabled ✓"))}};
-      const rm=document.createElement("button");rm.textContent="Remove";
-      rm.onclick=async()=>{const ok=await extPermPrompt("Remove "+entry.name+"?",
-        "This deletes its install record and permissions on this device. Your Web Wallet and funds are not touched.",[]);
-        if(!ok)return;const ns=KatExt.extRemove(extState(),entry.id);
-        if(ns){extSave(ns);walletConnected=null;extNonce=null;
-          $("extRuntimePanel").style.display="none";refreshWallet();
-          banner(entry.name+" removed from KATINET.")}};
-      row.append(open,tgl,rm);
+  const s=extState();
+  /* dropdown menu: installed plugins + Manage */
+  const menu=$("extMenuList");if(menu){menu.innerHTML="";
+    const installed=KatExt.extAllEntries(s).filter(e=>s.installed[e.id]);
+    if(!installed.length)menu.innerHTML="<p><small>No extensions installed yet. Manage extensions → Get more, or Developer mode → Load unpacked.</small></p>";
+    installed.forEach(e=>{const b=document.createElement("button");b.className="mi";
+      b.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
+      b.querySelector(".extIcon").textContent=e.icon;
+      b.appendChild(document.createTextNode(e.name+
+        (s.installed[e.id].enabled?"":" (disabled)")));
+      b.onclick=()=>extOpenRuntime(e.id);menu.appendChild(b)});
+  }
+  /* manager */
+  const dev=s.devMode;
+  $("extDevMode").className="tgl"+(dev?" on":"");
+  $("extDevTools").style.display=dev?"flex":"none";
+  $("extDevHint").style.display=dev?"none":"block";
+  const fb=$("extFilters");fb.innerHTML="";
+  for(const f of KatExt.EXT_FILTERS){const b=document.createElement("button");
+    b.textContent={all:"All",updates:"Updates",development:"Under development",
+      enabled:"Enabled",disabled:"Disabled"}[f];
+    b.className=extFilter===f?"on":"";
+    b.onclick=()=>{extFilter=f;renderExtensions()};fb.appendChild(b)}
+  document.querySelectorAll("[data-extview]").forEach(b=>
+    b.className=b.dataset.extview===extView?"on":"");
+  $("extViewMine").style.display=extView==="mine"?"block":"none";
+  $("extViewShortcuts").style.display=extView==="shortcuts"?"block":"none";
+  $("extViewGet").style.display=extView==="get"?"block":"none";
+  const q=$("extSearch").value;
+  const entries=KatExt.extFilterList(KatExt.extAllEntries(s),s,extFilter,q);
+  $("extListTitle").textContent={all:"All Extensions",updates:"Updates available",
+    development:"Under development",enabled:"Enabled",disabled:"Disabled"}[extFilter];
+  const list=$("extMgrList");list.innerHTML="";
+  if(!entries.length)list.innerHTML="<p><small>Nothing here yet.</small></p>";
+  entries.forEach(e=>list.appendChild(extCardEl(e)));
+  const cat=$("extCatalogList");cat.innerHTML="";
+  KatExt.EXT_CATALOG.forEach(e=>cat.appendChild(extCardEl(e)));
+  const sc=$("extShortcutList");sc.innerHTML="";
+  KatExt.EXT_SHORTCUTS.forEach(x=>{const p=document.createElement("p");
+    p.innerHTML="<b></b> — <span></span>";p.querySelector("b").textContent=x.keys;
+    p.querySelector("span").textContent=x.action;sc.appendChild(p)});
+}
+function openExtManager(view){
+  extView=view||"mine";$("extMenu").style.display="none";
+  $("extManager").style.display="block";renderExtensions();
+}
+function extUpdateOne(id){
+  const s=extState(),upd=KatExt.extUpdateCheck(s)[id];
+  if(!upd||!upd.updateAvailable)return banner("Already up to date (v"+(upd?upd.current:"?")+").");
+  const entry=extEntryOf(id);
+  const ns=KatExt.extInstall(s,id,s.installed[id].permissions);
+  if(ns){extSave(ns);banner(entry.name+" updated to v"+upd.latest+" ✓")}
+}
+function extUpdateAll(){
+  const s=extState(),upd=KatExt.extUpdateCheck(s);
+  const ids=Object.keys(upd).filter(id=>upd[id].updateAvailable);
+  if(!ids.length)return banner("All extensions are up to date. (No network catalog yet — checks bundled/loaded versions.)");
+  ids.forEach(id=>extUpdateOne(id));
+}
+/* ---- Load unpacked: zip / folder / .katinet-ext.json, manifest validated ---- */
+async function extUnzip(buf){
+  const dv=new DataView(buf),files={};let off=0;
+  const dec=new TextDecoder();
+  while(off+30<=buf.byteLength&&dv.getUint32(off,true)===0x04034b50){
+    const method=dv.getUint16(off+8,true),csize=dv.getUint32(off+18,true);
+    const nlen=dv.getUint16(off+26,true),elen=dv.getUint16(off+28,true);
+    const name=dec.decode(new Uint8Array(buf,off+30,nlen));
+    const data=new Uint8Array(buf,off+30+nlen+elen,csize);
+    if(!name.endsWith("/")&&csize<=1048576){
+      if(method===0)files[name]=dec.decode(data);
+      else if(method===8&&typeof DecompressionStream!=="undefined"){
+        const ds=new DecompressionStream("deflate-raw");
+        const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
+        files[name]=dec.decode(out);
+      }
     }
-    card.appendChild(row);list.appendChild(card);
-    if(rec){
-      const box=document.createElement("div");box.className="extCard";
-      const t=document.createElement("h4");t.textContent=entry.name+" permissions";
-      box.appendChild(t);
-      entry.permissions.forEach(p=>{
-        const r=document.createElement("div");r.className="row";
-        const lab=document.createElement("small");
-        lab.textContent=(rec.permissions.includes(p)?"✓ ":"✕ ")+
-          (KatExt.EXT_PERMISSION_TEXT[p]||p);
-        r.appendChild(lab);
-        if(rec.permissions.includes(p)){
-          const rv=document.createElement("button");rv.textContent="Revoke";
-          rv.onclick=()=>{const ns=KatExt.extRevokePermission(extState(),entry.id,p);
-            if(ns){extSave(ns);banner("Permission revoked: "+p)}};
-          r.appendChild(rv);
-        }
-        box.appendChild(r);
-      });
-      set.appendChild(box);
-    }
-  });
-  if(!anyInstalled)set.innerHTML="<p><small>Nothing installed yet.</small></p>";
+    off+=30+nlen+elen+csize;
+  }
+  return files;
+}
+async function extLoadUnpackedFiles(files){
+  const names=Object.keys(files);
+  const mName=names.find(n=>n==="manifest.json"||n.endsWith("/manifest.json"));
+  let manifest=null,packFiles=files;
+  if(!mName){ /* maybe a .katinet-ext.json pack */
+    for(const n of names){try{const j=JSON.parse(files[n]);
+      if(j&&j.katinetExtPack===1){manifest=j.manifest;packFiles=j.files||{};break}}catch(e){}}
+    if(!manifest)return banner("Load unpacked failed: no manifest.json found in that zip/folder.",true);
+  }else{
+    try{manifest=JSON.parse(files[mName])}
+    catch(e){return banner("Load unpacked failed: manifest.json is not valid JSON.",true)}
+  }
+  const v=KatExt.validateExtManifest(manifest,packFiles);
+  if(!v.ok)return banner("Load unpacked failed: "+v.error,true);
+  const entry=v.entry;
+  if(entry.entryHtml&&packFiles[entry.entryHtml])
+    entry.html=String(packFiles[entry.entryHtml]).slice(0,262144);
+  const existing=extState().installed[entry.id];
+  if(existing&&KatExt.extVersionCmp(existing.version,entry.version)<0){
+    const s=extState();s.installed[entry.id].updateVersion=entry.version;
+    s.local[entry.id]=entry;extSave(s);
+    return banner(entry.name+" v"+entry.version+" loaded — update available, tap Update on its card.");
+  }
+  if(v.droppedPermissions.length)
+    banner("Permissions not available in KATINET were dropped: "+v.droppedPermissions.join(", "));
+  await extInstallFlow(entry.id,entry);
+}
+async function extPackFlow(){
+  const s=extState();
+  const installed=KatExt.extAllEntries(s).filter(e=>s.installed[e.id]);
+  if(!installed.length)return banner("Nothing installed to pack yet.",true);
+  const entry=installed[0];
+  const files={};if(entry.entryHtml&&entry.html)files[entry.entryHtml]=entry.html;
+  const pack=KatExt.packExtension(entry,files);
+  const blob=new Blob([JSON.stringify(pack,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=entry.id+".katinet-ext.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  banner("Packed "+entry.name+" v"+entry.version+" → "+a.download+" (no keys/permissions grants inside).");
+}
+/* ---- Standalone extension wallet: own vault, independent of Web Wallet ---- */
+const EW_KEY="kati.extWalletVault.v1";
+let ewWallet=null,ewGenMnemonic=null;
+function ewShow(id){["ewHome","ewSetup","ewMain"].forEach(x=>
+  $(x).style.display=x===id?"block":"none")}
+function ewRefreshHome(){
+  if(ewWallet){ewShow("ewMain");ewRender();return}
+  ewShow("ewHome");
+  const has=!!store.get(EW_KEY,null);
+  $("ewState").textContent=has?"Extension wallet vault on this device. Unlock to open.":
+    "No extension wallet yet. Create or import — separate from the Web Wallet.";
+  $("ewPwUnlock").style.display=has?"block":"none";
+  $("ewUnlockBtn").style.display=has?"block":"none";
+  $("ewCreateBtn").style.display=has?"none":"block";
+  $("ewImportBtn").style.display=has?"none":"block";
+}
+async function ewRender(){
+  if(!ewWallet)return;
+  const addr=ewWallet.addressEntry("p2wpkh",0,0).address;
+  $("ewAddr").textContent=addr;walletConnected=addr;refreshWallet();
+  try{const d=await biFetchAddress(addr);
+    $("ewBalance").textContent=d._conflict?"unknown":fmtKat(d.spendableSat);
+    if(d._conflict)$("ewNote").textContent="Gateways disagree — balance unknown, sends blocked.";
+  }catch(e){$("ewBalance").textContent="unknown";
+    $("ewNote").textContent="No gateway answered — balance unknown, never shown as zero."}
 }
 async function walletConnect(){
   if(current&&currentVerdict!=="verified"){
@@ -891,14 +1136,106 @@ async function walletConnect(){
 $("walletBtn").onclick=()=>{const p=$("walletPanel");
   p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();refreshWallet()};
 $("walletConnect").onclick=walletConnect;
-$("walletManage").onclick=()=>{$("extPanel").style.display="block";renderExtensions()};
-$("extBtn").onclick=()=>{const p=$("extPanel");
+$("walletManage").onclick=()=>openExtManager("mine");
+$("extBtn").onclick=()=>{const p=$("extMenu");
   p.style.display=p.style.display==="block"?"none":"block";renderExtensions()};
-$("extClose").onclick=()=>{$("extPanel").style.display="none"};
+$("extMenuManage").onclick=()=>openExtManager("mine");
+$("extMenuGet").onclick=()=>openExtManager("get");
+$("extMgrClose").onclick=()=>{$("extManager").style.display="none"};
+document.querySelectorAll("[data-extview]").forEach(b=>
+  b.onclick=()=>{extView=b.dataset.extview;renderExtensions()});
+$("extSearch").addEventListener("input",renderExtensions);
+$("extDevMode").onclick=()=>{const s=extState();s.devMode=!s.devMode;
+  store.set(EXT_KEY,s);renderExtensions();
+  banner("Developer mode "+(s.devMode?"on — Load unpacked / Pack / Update shown.":"off."))};
+$("extLoadUnpacked").onclick=()=>{
+  const choice=confirm("Load unpacked extension:\nOK = pick a .zip or .katinet-ext.json file\nCancel = pick a folder containing manifest.json");
+  $(choice?"extFileZip":"extFileDir").click();};
+$("extFileZip").onchange=async e=>{const f=e.target.files[0];e.target.value="";
+  if(!f)return;
+  try{const buf=await f.arrayBuffer();
+    const head=new Uint8Array(buf.slice(0,2));
+    if(head[0]===0x50&&head[1]===0x4b)await extLoadUnpackedFiles(await extUnzip(buf));
+    else await extLoadUnpackedFiles({[f.name]:new TextDecoder().decode(buf)});
+  }catch(err){banner("Load unpacked failed: "+err.message,true)}};
+$("extFileDir").onchange=async e=>{const files={};
+  for(const f of e.target.files){if(f.size>1048576)continue;
+    files[f.webkitRelativePath||f.name]=await f.text()}
+  e.target.value="";await extLoadUnpackedFiles(files)};
+$("extPack").onclick=extPackFlow;
+$("extUpdateAll").onclick=extUpdateAll;
 $("extRuntimeClose").onclick=()=>{$("extRuntimePanel").style.display="none";
-  $("extFrame").removeAttribute("srcdoc");extNonce=null};
+  $("extFrame").removeAttribute("srcdoc");extNonce=null;extRuntimeId=null};
 const kwExtBtn=$("kwExtensionsBtn");
-if(kwExtBtn)kwExtBtn.onclick=()=>{$("extPanel").style.display="block";renderExtensions()};
+if(kwExtBtn)kwExtBtn.onclick=()=>openExtManager("mine");
+document.addEventListener("keydown",e=>{
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod&&e.key.toLowerCase()==="k"){e.preventDefault();$("addr").focus()}
+  else if(mod&&e.shiftKey&&e.key.toLowerCase()==="e"){e.preventDefault();openExtManager("mine")}
+  else if(mod&&e.shiftKey&&e.key.toLowerCase()==="w"){e.preventDefault();
+    $("builtInPanel").style.display="block";if(typeof biRefreshHome==="function")biRefreshHome()}
+  else if(e.key==="Escape"){$("extMenu").style.display="none";
+    $("extManager").style.display="none"}});
+/* standalone extension wallet actions */
+$("ewCreateBtn").onclick=()=>{ewGenMnemonic=null;$("ewWords").value="";
+  $("ewGenOut").style.display="none";ewShow("ewSetup")};
+$("ewImportBtn").onclick=()=>{ewGenMnemonic=null;$("ewGenOut").style.display="none";ewShow("ewSetup")};
+$("ewSetupBack").onclick=ewRefreshHome;
+$("ewGenBtn").onclick=()=>{ewGenMnemonic=KatWallet.generateMnemonic(12);
+  const o=$("ewGenOut");o.style.display="block";
+  o.textContent="Write these 12 words down offline, shown once: "+ewGenMnemonic;
+  $("ewWords").value=""};
+$("ewSaveBtn").onclick=async()=>{
+  const m=(ewGenMnemonic||$("ewWords").value.trim().replace(/\s+/g," "));
+  const p1=$("ewPw1").value,p2=$("ewPw2").value;
+  if(!KatWallet.validateMnemonic(m))return banner("Recovery words invalid (12 or 24 BIP39 words).",true);
+  if(p1.length<8)return banner("Password needs 8+ characters.",true);
+  if(p1!==p2)return banner("Passwords don't match.",true);
+  try{const vault=await KatWallet.vaultEncrypt(JSON.stringify({m,p:""}),p1);
+    store.set(EW_KEY,vault);
+    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
+    ewGenMnemonic=null;$("ewWords").value="";$("ewPw1").value=$("ewPw2").value="";
+    $("ewGenOut").style.display="none";ewShow("ewMain");await ewRender();
+    banner("Extension wallet ready — own vault, testnet. Your written words are the only recovery.");
+  }catch(e){banner("Extension wallet creation failed: "+e.message,true)}};
+$("ewUnlockBtn").onclick=async()=>{
+  try{const raw=await KatWallet.vaultDecrypt(store.get(EW_KEY,null),$("ewPwUnlock").value);
+    let m=raw;try{const o=JSON.parse(raw);if(o&&o.m)m=o.m}catch(e){}
+    ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
+    $("ewPwUnlock").value="";ewShow("ewMain");await ewRender();
+  }catch(e){banner("Unlock failed — wrong password.",true)}};
+$("ewLockBtn").onclick=()=>{ewWallet=null;walletConnected=null;refreshWallet();
+  ewRefreshHome();banner("Extension wallet locked.")};
+$("ewCopyBtn").onclick=()=>{if(ewWallet)kwCopy(ewWallet.addressEntry("p2wpkh",0,0).address)};
+$("ewRefreshBtn").onclick=ewRender;
+$("ewSendBtn").onclick=async()=>{
+  if(current&&currentVerdict!=="verified")
+    return banner("Send blocked: this name is not VERIFIED. Send from Home or a VERIFIED site.",true);
+  if(!ewWallet)return banner("Unlock the extension wallet first.",true);
+  const to=$("ewTo").value.trim(),amt=parseKatAmount($("ewAmt").value);
+  if(!to.startsWith("tkat1")||!amt)
+    return banner("Enter a tkat1… testnet address and a positive amount.",true);
+  if(!confirm("Send "+fmtKat(amt)+" tKAT ("+fmtKatoshi(amt)+") to "+to+
+    " from the extension wallet at 1 Katoshi/vB? Protected UTXOs stay untouched."))return;
+  try{const entries=[ewWallet.addressEntry("p2wpkh",0,0),
+      ewWallet.addressEntry("p2tr",0,0)];
+    let utxos=[];const protectedSet=new Set();
+    for(const e of entries){const d=await biFetchAddress(e.address);
+      if(d._conflict)throw new Error("gateways disagree — send blocked");
+      if((d.protectedUtxoCount||0)>0&&!(d.utxos||[]).some(u=>u.protected||u.spendable===false))
+        throw new Error("protected UTXOs unflagged by gateway — send blocked (fail closed)");
+      for(const u of (d.utxos||[])){
+        const immature=u.coinbase&&(u.confirmations??0)<100;
+        if(u.protected||u.spendable===false||immature)protectedSet.add(u.txid+":"+u.vout);
+        else utxos.push({txid:u.txid,vout:u.vout,value:u.valueSat??u.value,
+          address:e.address,type:e.type,path:e.path});}}
+    const built=ewWallet.buildSend({utxos,toAddress:to,amountSats:amt,
+      feeRateSatVb:1,protectedSet});
+    const res=await kwBroadcast(KatWallet.bytesToHex(built.tx));
+    $("ewNote").textContent=res.ok?"Broadcast ✓ txid "+(res.txid||built.txid||""):
+      "Signed locally, broadcast refused ("+res.status+"). Nothing sent.";
+    if(res.ok)await ewRender();
+  }catch(e){$("ewNote").textContent="Send failed closed: "+e.message}};
 renderExtensions();
 
 /* ---- built-in web wallet (testnet, encrypted local vault) ---- */
