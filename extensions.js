@@ -182,7 +182,7 @@ if(typeof module!=="undefined"&&module.exports)module.exports=KatExt;
 if(typeof window!=="undefined")window.KatExt=KatExt;
 
 /* ---- Extensions manager v2 (Ivan 2026-12-29, Opera-style clean-room) ----
- * Load unpacked (zip/folder/.katinet-ext.json), Pack export, Update check,
+ * Load unpacked (extension folder only, manifest.json inside), Pack export,
  * filters, developer mode, private/search access flags. Arbitrary unpacked
  * code runs ONLY in the sandboxed iframe (allow-scripts, CSP connect-src
  * 'none', opaque origin): no keys, no network, no storage, bridge-only. */
@@ -222,8 +222,8 @@ function validateExtManifest(manifest,files){
     icon:(name[0]||"E").toUpperCase(),desc:desc||"Unpacked extension (local, sandboxed).",
     permissions:perms,local:true,entryHtml}};
 }
-/* Pack: export an installed/local extension as a portable JSON bundle that
- * Load unpacked can re-install. Never includes keys/vaults/permissions grants. */
+/* Pack: export an installed/local extension as a portable JSON bundle.
+ * Never includes keys/vaults/permissions grants. */
 function packExtension(entry,files){
   if(!entry||!entry.id)return null;
   return{katinetExtPack:1,packedAt:new Date().toISOString(),

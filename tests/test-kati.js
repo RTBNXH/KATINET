@@ -348,4 +348,13 @@ for (const x of ["No access needed","Manage Extensions","extPinnedBar","Pin to t
   "More actions for","📌","⋮"])
   { assert.ok(html.includes(x), "missing dropdown " + x); n++; }
 
+/* Load unpacked = select the extension FOLDER only (Ivan 2026-12-29) */
+assert.ok(html.includes('id="extFileDir" webkitdirectory')); n++;
+assert.ok(!html.includes("extFileZip")); n++;
+assert.ok(!html.includes("extUnzip")); n++;
+assert.ok(html.includes('$("extLoadUnpacked").onclick=()=>$("extFileDir").click()')); n++;
+assert.ok(!html.includes("pick a .zip")); n++;
+assert.ok(html.includes("select the extension folder that contains manifest.json")); n++;
+assert.ok(html.includes('parts.length===2&&parts[1]==="manifest.json"')); n++;
+
 console.log("KATI tests PASS", n + "/" + n);

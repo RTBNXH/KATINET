@@ -226,15 +226,14 @@ Inside KATINET you never need this — the native extension above is the way.</s
      <span class="sp"></span><button id="extUpdateAll">Update</button>
     </div>
     <p><small id="extDevHint">Turn on Developer mode for Load unpacked / Pack extension / Update. Unpacked extensions run sandboxed: no network, no storage, no keys — bridge requests need your approval.</small></p>
-    <input type="file" id="extFileZip" accept=".zip,.json,application/zip,application/json" style="display:none">
-    <input type="file" id="extFileDir" webkitdirectory style="display:none">
+    <input type="file" id="extFileDir" webkitdirectory directory style="display:none">
     <div class="filters" id="extFilters"></div>
     <h3 id="extListTitle">All Extensions</h3>
     <div id="extMgrList"></div>
    </div>
    <div id="extViewShortcuts" style="display:none"><h3>Keyboard shortcuts</h3><div id="extShortcutList"></div></div>
    <div id="extViewGet" style="display:none"><h3>Get more extensions</h3>
-    <p><small>Catalog extensions shipped with KATINET. Developer mode → Load unpacked installs your own sandboxed extension from a .zip, folder, or .katinet-ext.json pack.</small></p>
+    <p><small>Catalog extensions shipped with KATINET. Developer mode → Load unpacked installs your own sandboxed extension — select the extension folder containing manifest.json, nothing else.</small></p>
     <div id="extCatalogList"></div></div>
   </div>
  </div>
@@ -1080,44 +1079,24 @@ function extUpdateAll(){
   if(!ids.length)return banner("All extensions are up to date. (No network catalog yet — checks bundled/loaded versions.)");
   ids.forEach(id=>extUpdateOne(id));
 }
-/* ---- Load unpacked: zip / folder / .katinet-ext.json, manifest validated ---- */
-async function extUnzip(buf){
-  const dv=new DataView(buf),files={};let off=0;
-  const dec=new TextDecoder();
-  while(off+30<=buf.byteLength&&dv.getUint32(off,true)===0x04034b50){
-    const method=dv.getUint16(off+8,true),csize=dv.getUint32(off+18,true);
-    const nlen=dv.getUint16(off+26,true),elen=dv.getUint16(off+28,true);
-    const name=dec.decode(new Uint8Array(buf,off+30,nlen));
-    const data=new Uint8Array(buf,off+30+nlen+elen,csize);
-    if(!name.endsWith("/")&&csize<=1048576){
-      if(method===0)files[name]=dec.decode(data);
-      else if(method===8&&typeof DecompressionStream!=="undefined"){
-        const ds=new DecompressionStream("deflate-raw");
-        const out=await new Response(new Blob([data]).stream().pipeThrough(ds)).arrayBuffer();
-        files[name]=dec.decode(out);
-      }
-    }
-    off+=30+nlen+elen+csize;
-  }
-  return files;
-}
+/* ---- Load unpacked: select the extension FOLDER only (Ivan 2026-12-29).
+ * No .zip, no single file, no pack file — the folder containing
+ * manifest.json, exactly like a traditional browser. ---- */
 async function extLoadUnpackedFiles(files){
   const names=Object.keys(files);
-  const mName=names.find(n=>n==="manifest.json"||n.endsWith("/manifest.json"));
-  let manifest=null,packFiles=files;
-  if(!mName){ /* maybe a .katinet-ext.json pack */
-    for(const n of names){try{const j=JSON.parse(files[n]);
-      if(j&&j.katinetExtPack===1){manifest=j.manifest;packFiles=j.files||{};break}}catch(e){}}
-    if(!manifest)return banner("Load unpacked failed: no manifest.json found in that zip/folder.",true);
-  }else{
-    try{manifest=JSON.parse(files[mName])}
-    catch(e){return banner("Load unpacked failed: manifest.json is not valid JSON.",true)}
-  }
-  const v=KatExt.validateExtManifest(manifest,packFiles);
+  /* manifest.json must sit directly inside the selected folder:
+   * webkitRelativePath is "<folder>/manifest.json" (one level). */
+  const mName=names.find(n=>{const parts=n.split("/");
+    return parts.length===2&&parts[1]==="manifest.json"});
+  if(!mName)return banner("Load unpacked failed: select the extension folder that contains manifest.json — files and .zip archives can't be selected here.",true);
+  let manifest=null;
+  try{manifest=JSON.parse(files[mName])}
+  catch(e){return banner("Load unpacked failed: manifest.json in that folder is not valid JSON.",true)}
+  const v=KatExt.validateExtManifest(manifest,files);
   if(!v.ok)return banner("Load unpacked failed: "+v.error,true);
   const entry=v.entry;
-  if(entry.entryHtml&&packFiles[entry.entryHtml])
-    entry.html=String(packFiles[entry.entryHtml]).slice(0,262144);
+  if(entry.entryHtml&&files[entry.entryHtml])
+    entry.html=String(files[entry.entryHtml]).slice(0,262144);
   const existing=extState().installed[entry.id];
   if(existing&&KatExt.extVersionCmp(existing.version,entry.version)<0){
     const s=extState();s.installed[entry.id].updateVersion=entry.version;
@@ -1194,16 +1173,7 @@ $("extSearch").addEventListener("input",renderExtensions);
 $("extDevMode").onclick=()=>{const s=extState();s.devMode=!s.devMode;
   store.set(EXT_KEY,s);renderExtensions();
   banner("Developer mode "+(s.devMode?"on — Load unpacked / Pack / Update shown.":"off."))};
-$("extLoadUnpacked").onclick=()=>{
-  const choice=confirm("Load unpacked extension:\nOK = pick a .zip or .katinet-ext.json file\nCancel = pick a folder containing manifest.json");
-  $(choice?"extFileZip":"extFileDir").click();};
-$("extFileZip").onchange=async e=>{const f=e.target.files[0];e.target.value="";
-  if(!f)return;
-  try{const buf=await f.arrayBuffer();
-    const head=new Uint8Array(buf.slice(0,2));
-    if(head[0]===0x50&&head[1]===0x4b)await extLoadUnpackedFiles(await extUnzip(buf));
-    else await extLoadUnpackedFiles({[f.name]:new TextDecoder().decode(buf)});
-  }catch(err){banner("Load unpacked failed: "+err.message,true)}};
+$("extLoadUnpacked").onclick=()=>$("extFileDir").click();
 $("extFileDir").onchange=async e=>{const files={};
   for(const f of e.target.files){if(f.size>1048576)continue;
     files[f.webkitRelativePath||f.name]=await f.text()}

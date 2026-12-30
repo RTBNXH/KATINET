@@ -124,8 +124,8 @@ RTBNXH ecosystem. Build functional technology that lasts.
 
 🧩 Extensions button opens a dropdown of installed plugins + **Manage
 extensions**, which opens the full manager screen: search, Developer mode
-toggle, **Load unpacked** (.zip / folder / `.katinet-ext.json`, manifest
-validated, permissions mapped onto the KATINET bridge set — anything else
+toggle, **Load unpacked** (select the extension **folder** containing
+`manifest.json` — folder only, no .zip/file picker, manifest validated, permissions mapped onto the KATINET bridge set — anything else
 dropped and reported), **Pack extension** (portable JSON export, no
 keys/grants inside), **Update** check, filters All / Updates / Under
 development / Enabled / Disabled, cards with icon/version/description,
