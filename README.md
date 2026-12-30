@@ -205,3 +205,39 @@ Wallet — the user chooses which to open.
   mainnet NO-GO, Block 1/premine/public node source closed. No external
   links added — address-bar lock and CSP unchanged.
 - 2026-12-29: K token icon replaced with the transparent KAT emblem everywhere the main KAT token is represented (wallet/extension/asset cards); `.exchange` added as 24th KAT testnet registry namespace (address bar + claim, honest not-ICANN/DNS); marketplace/swap labeled not a full DEX, no USD/penny valuation shown.
+
+## Pi performance (2026-12-30)
+Ivan asked to optimize the Pi editions for animated KAT Web3 sites
+and share it in-repo. Shipped: Pi server pre-compressed gzip + ETag
+app cache (reloads near-free; **gateway/witness answers never
+cached**), status poll no longer walks the node datadir every 5 s
+(cached disk/drive stats), shell **Pi perf mode** (ARM/low-core
+auto-detect, `?perf=pi` / `?perf=full`, cheaper paint, animations
+and polls pause on hidden tabs, reduced-motion respected), and a
+read-only `installers/pi/kat-pi-check.sh` diagnostic (throttling,
+temp, storage, link — no sudo, no secrets). Full shared guide —
+Ethernet/SSD/cooling, `dbcache` by RAM, zram, GPU mem, animation
+budget for .kat/.exchange builders, and what never to cache/weaken:
+[docs/PI-PERFORMANCE.md](docs/PI-PERFORMANCE.md). No consensus,
+genesis, reward, RandomX, witness or cross-check change. Tests:
+`python3 tests/test-pi-perf.py` 16/16, `node tests/test-kati.js`
+574/574. Real-Pi speed verdict is Ivan's device test.
+
+## KATEX milestone — classified Rare KAT moment (2026-12-30)
+**KATEX** (`katex.exchange`, alias `katexswap.exchange`) is live on the KAT
+testnet: a clean-room PancakeSwap-interface-inspired exchange in KAT
+black/red/cyan, opened inside KATINET. Swap/TWAP/Limit/NFT Market tabs, real
+KatRunes (KILLAH `2512:1`, USD `2678:1`) and real listings, collection
+launchpad (100 KAT testnet fee, payment fail-closed until Ivan designates
+the fee recipient), normal inscribing with multi-format uploads and optional
+65 KB compression. Wallet connect: Web Wallet or Extension Wallet direct
+(no double chooser), Desktop/Pi/Portable pairing, TV watch-only; session
+stays connected while page + wallet stay open. Live data reaches the
+sandboxed site through the KATINET shell bridge (`getLiveData`, allowlisted
+read-only gateway endpoints) — site CSP stays `connect-src 'none'`.
+Settlement is honestly fail-closed in-page until verified seller PSBT / a
+reviewed AMM exists; portal settles today. No fake liquidity/TVL/APR/USD.
+This launch is recorded as a **classified Rare KAT milestone moment**
+(achievement paper trail, testnet only, no value implied; milestone tier is
+not sat rarity). KATI/KATEX native currencies are proposed, not etched —
+Ivan's supply approval first.
