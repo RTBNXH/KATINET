@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent          # repo root
 INST = ROOT / "installers"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 def run(cmd, **kw):
     print("+", " ".join(str(c) for c in cmd))
@@ -72,13 +72,13 @@ def build_windows(app: Path, build: Path, out: Path):
     Image.open(png).save(ico, sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)])
     rc = build / "katinet.rc"
     rc.write_text(f'1 ICON "{ico}"\n'
-                  '1 VERSIONINFO\nFILEVERSION 0,1,0,0\nPRODUCTVERSION 0,1,0,0\n'
+                  '1 VERSIONINFO\nFILEVERSION 0,2,0,0\nPRODUCTVERSION 0,2,0,0\n'
                   'BEGIN\n BLOCK "StringFileInfo"\n BEGIN\n  BLOCK "040904B0"\n  BEGIN\n'
                   '   VALUE "CompanyName", "RTBNXH"\n'
                   '   VALUE "FileDescription", "KATINET - Katinternet (KATI) browser for KAT domains (testnet)"\n'
-                  '   VALUE "FileVersion", "0.1.0"\n'
+                  '   VALUE "FileVersion", "0.2.0"\n'
                   '   VALUE "ProductName", "KATINET"\n'
-                  '   VALUE "ProductVersion", "0.1.0"\n'
+                  '   VALUE "ProductVersion", "0.2.0"\n'
                   '  END\n END\n BLOCK "VarFileInfo"\n BEGIN\n  VALUE "Translation", 0x409, 1200\n END\nEND\n')
     res = build / "katinet.res"
     run(["x86_64-w64-mingw32-windres", rc, "-O", "coff", "-o", res])
@@ -159,7 +159,7 @@ def build_android(app: Path, build: Path, out: Path):
     run([bt / "aapt2", "link", "-o", unsigned, "-I", android_jar,
          "--manifest", manifest, "-A", abuild / "assets",
          "--min-sdk-version", "26", "--target-sdk-version", "34",
-         "--version-code", "1", "--version-name", VERSION, compiled])
+         "--version-code", "2", "--version-name", VERSION, compiled])
     classes = abuild / "classes"; classes.mkdir()
     src = INST / "android/app/src/main/java/com/rtbnxh/katinet/MainActivity.java"
     run(["javac", "-source", "8", "-target", "8", "-bootclasspath", android_jar,

@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -430,5 +430,51 @@ assert.ok(readme.includes("[docs/JOIN.md](docs/JOIN.md)") &&
 /* join seed host still cannot open from the address bar */
 eq(parseAddress("testnet-seed.8ie8ieengine.xyz").kind, "blocked");
 eq(parseAddress("gateway2.8ie8ieengine.xyz").kind, "blocked");
+
+/* KAT App Node add-on (Ivan spec 2026-12-29): opt-in, OFF by default */
+eq(NODE_DEFAULT_CONFIG, {enabled:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0});
+eq(NODE_TARGETS, ["desktop","usb","external"]);
+eq(nodeConfigNormalize(null), NODE_DEFAULT_CONFIG);
+eq(nodeConfigNormalize({enabled:"yes", storageTarget:"moon", diskLimitGB:-3}),
+   {enabled:false, storageTarget:"desktop", storagePath:"", diskLimitGB:0});
+eq(nodeConfigNormalize({enabled:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5}),
+   {enabled:true, storageTarget:"usb", storagePath:"E:\\KATINET-Portable", diskLimitGB:5});
+eq(nodeConfigNormalize({enabled:true, storageTarget:"external", diskLimitGB:99999}).diskLimitGB, 10000);
+eq(nodeStatusLabel("disabled"), "Disabled (Default)");
+eq(nodeStatusLabel("connecting"), "Connecting");
+eq(nodeStatusLabel("syncing"), "Syncing");
+eq(nodeStatusLabel("active"), "Active");
+eq(nodeStatusLabel("bogus"), "Disabled (Default)");
+eq(nodeFmtBytes(0), "0 B"); eq(nodeFmtBytes(1536), "1.5 KB");
+eq(nodeFmtBytes(null), "—"); eq(nodeFmtBytes(-1), "—");
+for (const x of ["nodeSettingsBtn","nodePanel","nodeToggle","nodeTarget","nodeStoragePath",
+  "nodePick","nodeDrivesBtn","nodeDiskLimit","nodeSave","nodeEject","nodeStatus",
+  "Enable KAT Local Node &amp; Wallet","Browse / Select Drive","Safe disconnect / eject",
+  "kati-node-config.json","OFF by default","never auto-starts","zero host-PC",
+  "/local/node/status","/local/node/config","/local/node/eject","/local/node/pick-folder",
+  "X-KATINET-Local","Desktop / Local AppData","USB Flash Drive (portable)",
+  "External Hard Drive (full / archive)","Disabled (Default)"])
+  { assert.ok(html.includes(x), "missing node add-on " + x); n++; }
+assert.ok(!/id="nodeToggle" checked/.test(html), "node toggle must start unchecked (OFF)"); n++;
+const nodeDoc = fs.readFileSync(__dirname + "/../docs/NODE-ADDON.md", "utf8");
+for (const x of ["OFF by default","kati-node-config.json","USB","Safe disconnect / eject",
+  "never downloads","Block 1","Mainnet is NO-GO","no value","katd"])
+  { assert.ok(nodeDoc.includes(x), "NODE-ADDON.md missing " + x); n++; }
+assert.ok(readme.includes("[docs/NODE-ADDON.md](docs/NODE-ADDON.md)")); n++;
+/* native wrappers: default-off + config + safe stop present in source */
+const winC = fs.readFileSync(__dirname + "/../installers/windows/katinet.c", "utf8");
+const piPy = fs.readFileSync(__dirname + "/../installers/pi/katinet-server.py", "utf8");
+const andJava = fs.readFileSync(__dirname +
+  "/../installers/android/app/src/main/java/com/rtbnxh/katinet/MainActivity.java", "utf8");
+for (const [name, text] of [["windows", winC], ["pi", piPy], ["android", andJava]]) {
+  for (const x of ["kati-node-config.json", "/local/node/", "OFF by default"])
+    { assert.ok(text.includes(x), name + " wrapper missing " + x); n++; }
+  assert.ok(!/mainnet (is )?(live|launched|ready|open)/i.test(text),
+    name + " wrapper must not claim mainnet open"); n++;
+}
+for (const x of ["DRIVE_REMOVABLE","SHBrowseForFolderA","--portable","node_stop","-chain=test","-listen=0"])
+  { assert.ok(winC.includes(x), "windows node missing " + x); n++; }
+for (const x of ["detect_drives","SIGTERM","-chain=test","-listen=0","session_enabled"])
+  { assert.ok(piPy.includes(x), "pi node missing " + x); n++; }
 
 console.log("KATI tests PASS", n + "/" + n);

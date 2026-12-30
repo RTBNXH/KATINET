@@ -127,6 +127,17 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 .joinTier h4{margin:0 0 4px;color:var(--cyan)}.joinTier p{margin:4px 0;font-size:13px;line-height:1.45}
 #joinConfig{background:#000;border:1px solid #33334a;border-radius:12px;padding:11px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--cyan);user-select:all}
 .joinHead{display:flex;align-items:center;gap:10px}.joinHead .katEmblem{width:44px;height:44px}
+/* KAT App Node add-on (Ivan spec 2026-12-29): opt-in, OFF by default */
+.nodeRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.nodeRow label{flex:1;min-width:180px}
+#nodeStatus{font-weight:800;color:var(--cyan)}
+#nodePath{word-break:break-all}
+.switch{position:relative;width:54px;height:30px;flex:none}
+.switch input{opacity:0;width:54px;height:30px;margin:0;cursor:pointer}
+.switch i{position:absolute;inset:0;background:#26263a;border:1px solid #33334a;border-radius:99px;pointer-events:none;transition:.15s}
+.switch i:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#8a8aa3;transition:.15s}
+.switch input:checked+i{background:#3b2fd4;border-color:var(--cyan)}
+.switch input:checked+i:after{left:27px;background:#fff}
 </style></head><body>
 <header>
 <span class="katEmblem hd" role="img" aria-label="KAT emblem" title="KAT — Killah Audio Tools"></span>
@@ -135,7 +146,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <input id="addr" placeholder="name.kat  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="inspectBtn">Inspect</button>
+<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -480,6 +491,54 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
  different genesis, stop: wrong chain.</small></p>
 </div>
 </div>
+
+<div class="panel sidePanel" id="nodePanel" aria-label="KATINET Settings — KAT Local Node and Wallet">
+<div class="kw">
+ <div class="dots"><i></i><i></i><i></i><button id="nodeClose" title="Close Settings" style="margin-left:auto">✕</button></div>
+ <div class="joinHead"><span class="katEmblem" role="img" aria-label="KAT emblem"></span>
+ <div><h3>Settings</h3><p class="sub">KAT App Node add-on · testnet</p></div></div>
+ <div class="joinTier">
+  <div class="nodeRow"><label for="nodeToggle"><b>Enable KAT Local Node &amp; Wallet</b><br>
+  <small>Strict opt-in. OFF by default on every fresh install — the node daemon
+  never auto-starts until you turn this on here.</small></label>
+  <span class="switch"><input type="checkbox" id="nodeToggle"><i></i></span></div>
+  <p>Status: <span id="nodeStatus">Disabled (Default)</span></p>
+  <p><small id="nodeMsg">Checking local app…</small></p>
+  <p><small>Active path: <span id="nodePath">—</span></small></p>
+  <p><small id="nodeDisk">Disk usage / limit: —</small></p>
+  <p><small id="nodeChain"></small></p>
+ </div>
+ <div class="joinTier"><h4>Storage target</h4>
+  <div class="nodeRow"><label for="nodeTarget">Where node data, keys and config live</label>
+  <select id="nodeTarget" class="kwField" style="width:auto">
+   <option value="desktop">Desktop / Local AppData</option>
+   <option value="usb">USB Flash Drive (portable)</option>
+   <option value="external">External Hard Drive (full / archive)</option>
+  </select></div>
+  <input id="nodeStoragePath" class="kwField" placeholder="Storage folder path (blank = default for target)" autocomplete="off" spellcheck="false">
+  <div class="nodeRow"><button class="kwGhost" id="nodePick" style="flex:1">Browse / Select Drive</button>
+  <button class="kwGhost" id="nodeDrivesBtn" style="flex:1">Detect drives</button></div>
+  <div id="nodeDrives"></div>
+  <div class="nodeRow"><label for="nodeDiskLimit">Disk usage limit</label>
+  <select id="nodeDiskLimit" class="kwField" style="width:auto">
+   <option value="0">No limit (full / archive)</option>
+   <option value="2">2 GB (pruned)</option><option value="5">5 GB (pruned)</option>
+   <option value="10">10 GB (pruned)</option><option value="25">25 GB (pruned)</option>
+   <option value="50">50 GB (pruned)</option><option value="100">100 GB (pruned)</option>
+  </select></div>
+  <button class="kwBig" id="nodeSave">Save node settings</button>
+  <button class="kwGhost" id="nodeEject">Safe disconnect / eject (flush + stop node)</button>
+  <p><small>Portable mode keeps node data, encrypted wallet datastore and
+  <b>kati-node-config.json</b> inside the selected drive folder — zero host-PC
+  leftovers. Turning the toggle off, closing KATINET, or Safe eject flushes
+  wallet state and stops the daemon cleanly so the chain database cannot corrupt.</small></p>
+  <p><small>Trusted <b>katd</b> only, from Ivan / KAT Portable — KATINET never
+  downloads a node binary and no runnable node source ships before Block 1.
+  Testnet only; testnet coins have no value; mainnet is NO-GO. RPC stays
+  localhost-only, listening and mining stay off.</small></p>
+ </div>
+</div>
+</div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
 <div class="panel" id="searchPanel"><h3>KAT name search (internal only)</h3><ul id="searchList"></ul></div>
@@ -764,8 +823,36 @@ function joinGatewayLine(id,s){
   return id+" h"+s.height+" peers"+(typeof s.peers==="number"?s.peers:"?");
 }
 
+
+/* ---- KAT App Node add-on (Ivan spec 2026-12-29) ----
+   Strict opt-in: disabled by default, never auto-start. The packaged
+   wrapper (Windows EXE / Pi / Android) owns the daemon + kati-node-config.json
+   beside the launch location; the web build has no local daemon and says so. */
+const NODE_TARGETS=["desktop","usb","external"];
+const NODE_DEFAULT_CONFIG={enabled:false,storageTarget:"desktop",storagePath:"",diskLimitGB:0};
+function nodeConfigNormalize(c){
+  c=(c&&typeof c==="object")?c:{};
+  const t=NODE_TARGETS.includes(c.storageTarget)?c.storageTarget:"desktop";
+  let lim=Number(c.diskLimitGB); if(!isFinite(lim)||lim<0)lim=0;
+  lim=Math.min(Math.floor(lim),10000);
+  return {enabled:c.enabled===true,storageTarget:t,
+    storagePath:typeof c.storagePath==="string"?c.storagePath.slice(0,1024):"",
+    diskLimitGB:lim};
+}
+function nodeStatusLabel(s){
+  return {disabled:"Disabled (Default)",connecting:"Connecting",syncing:"Syncing",
+    active:"Active",stopping:"Stopping…",error:"Error — node not running",
+    unavailable:"Unavailable on this build"}[s]||"Disabled (Default)";
+}
+function nodeFmtBytes(n){
+  if(typeof n!=="number"||!isFinite(n)||n<0)return "—";
+  const u=["B","KB","MB","GB","TB"];let i=0;
+  while(n>=1024&&i<u.length-1){n/=1024;i++}
+  return (i?n.toFixed(1):String(Math.round(n)))+" "+u[i];
+}
+
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes};
 }
 
 /* ---- browser shell ---- */
@@ -2127,6 +2214,97 @@ $("joinOpenWallet").onclick=()=>{$("joinPanel").style.display="none";
   $("builtInPanel").style.display="block";
   if(typeof biRefreshHome==="function")biRefreshHome();};
 $("joinOpenExt").onclick=()=>{$("joinPanel").style.display="none";openExtManager("mine")};
+
+
+/* KAT App Node settings wiring — talks only to the packaged wrapper's
+   loopback /local/node/* API (custom header = CSRF guard). On the web
+   build there is no wrapper: toggle stays off and unavailable is honest. */
+let nodeState=null,nodePoll=null;
+async function nodeApi(path,body){
+  const r=await fetch(path,{method:body?"POST":"GET",
+    headers:{"X-KATINET-Local":"1",...(body?{"Content-Type":"application/json"}:{})},
+    body:body?JSON.stringify(body):undefined});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+  return d;
+}
+function nodeRender(s){
+  nodeState=s;
+  $("nodeToggle").checked=!!s.enabled;
+  $("nodeStatus").textContent=nodeStatusLabel(s.status);
+  $("nodeMsg").textContent=s.message||"";
+  $("nodePath").textContent=s.storagePath||"—";
+  $("nodeDisk").textContent="Disk usage / limit: "+nodeFmtBytes(s.diskUsedBytes)+
+    " / "+(s.diskLimitGB?s.diskLimitGB+" GB":"no limit")+
+    (typeof s.diskFreeBytes==="number"?" · free "+nodeFmtBytes(s.diskFreeBytes):"");
+  $("nodeChain").textContent=(typeof s.height==="number"?"Local node h"+s.height+
+    (typeof s.peers==="number"?" · peers "+s.peers:"")+" · ":"")+
+    (s.katdFound?"katd found":"katd not found — place a trusted katd from Ivan / KAT Portable beside KATINET or in the storage folder")+
+    (s.configPath?" · config "+s.configPath:"");
+  if(document.activeElement!==$("nodeStoragePath"))
+    $("nodeStoragePath").value=s.customStoragePath||"";
+  $("nodeTarget").value=s.storageTarget||"desktop";
+  $("nodeDiskLimit").value=String(s.diskLimitGB||0);
+  const box=$("nodeDrives");box.innerHTML="";
+  (s.drives||[]).forEach(d=>{
+    const b=document.createElement("button");b.className="kwGhost";
+    b.textContent=(d.kind==="usb"?"USB ":"Drive ")+d.path+
+      (d.label?" ("+d.label+")":"")+
+      (typeof d.freeBytes==="number"?" · free "+nodeFmtBytes(d.freeBytes):"");
+    b.onclick=()=>{$("nodeStoragePath").value=d.suggestedPath||d.path;
+      $("nodeTarget").value=d.kind==="usb"?"usb":"external";};
+    box.appendChild(b);});
+}
+async function nodeRefresh(){
+  try{nodeRender(await nodeApi("/local/node/status"));}
+  catch(e){
+    $("nodeToggle").checked=false;
+    $("nodeStatus").textContent=nodeStatusLabel("unavailable");
+    $("nodeMsg").textContent="Local node runs in the installed KATINET app "+
+      "(Windows EXE / Raspberry Pi / Android), not the web build. Nothing is running.";
+    $("nodePath").textContent="—";$("nodeDisk").textContent="Disk usage / limit: —";
+    $("nodeChain").textContent="";
+  }
+}
+function nodeConfigFromUI(enabled){
+  return nodeConfigNormalize({enabled,
+    storageTarget:$("nodeTarget").value,
+    storagePath:$("nodeStoragePath").value.trim(),
+    diskLimitGB:Number($("nodeDiskLimit").value)});
+}
+async function nodeApply(cfg){
+  $("nodeMsg").textContent=cfg.enabled?"Starting local node…":"Stopping local node safely…";
+  try{nodeRender(await nodeApi("/local/node/config",cfg));}
+  catch(e){banner("Node settings failed: "+e.message,true);nodeRefresh();}
+}
+$("nodeSettingsBtn").onclick=()=>{$("nodePanel").style.display="block";nodeRefresh();
+  clearInterval(nodePoll);nodePoll=setInterval(()=>{
+    if($("nodePanel").style.display==="block")nodeRefresh();},5000);};
+$("nodeClose").onclick=()=>{$("nodePanel").style.display="none";clearInterval(nodePoll);};
+$("nodeToggle").onchange=e=>nodeApply(nodeConfigFromUI(e.target.checked));
+$("nodeSave").onclick=()=>nodeApply(nodeConfigFromUI($("nodeToggle").checked));
+$("nodeDrivesBtn").onclick=nodeRefresh;
+$("nodePick").onclick=async()=>{
+  try{const d=await nodeApi("/local/node/pick-folder",{});
+    if(d.path){$("nodeStoragePath").value=d.path;
+      if(d.kind==="usb")$("nodeTarget").value="usb";
+      else if(d.kind==="external")$("nodeTarget").value="external";}}
+  catch(e){banner("Folder picker unavailable here — type/paste the drive folder path instead.",true);}
+};
+$("nodeEject").onclick=async()=>{
+  $("nodeMsg").textContent="Flushing wallet state and stopping node…";
+  try{nodeRender(await nodeApi("/local/node/eject",{}));
+    banner("Node safely disconnected. The drive can be ejected.");}
+  catch(e){banner("Safe eject failed: "+e.message,true);nodeRefresh();}
+};
+window.addEventListener("pagehide",()=>{
+  /* Best-effort clean stop when the browser/app closes (wrapper also
+     stops the daemon when its own window/process closes). */
+  if(nodeState&&nodeState.enabled&&navigator.sendBeacon){
+    try{navigator.sendBeacon("/local/node/eject",
+      new Blob(["{}"],{type:"application/json"}));}catch(e){}
+  }
+});
 
 START.forEach(([name,desc])=>{const b=document.createElement("button");
   b.className="tile";const t=document.createElement("b");t.textContent=name;

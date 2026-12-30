@@ -1,6 +1,6 @@
 #!/bin/sh
 # KATINET for Raspberry Pi — per-user install (no sudo).
-# System-wide alternative: sudo apt install ./katinet_0.1.0_arm64.deb
+# System-wide alternative: sudo apt install ./katinet_0.2.0_arm64.deb
 set -eu
 SRC="$(cd "$(dirname "$0")" && pwd)"
 DEST="$HOME/.local/share/katinet"

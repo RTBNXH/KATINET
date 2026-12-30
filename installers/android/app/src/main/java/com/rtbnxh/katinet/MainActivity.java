@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMediaPlaybackRequiresUserGesture(true);
-        s.setUserAgentString(s.getUserAgentString() + " KATINET/0.1.0 (Android)");
+        s.setUserAgentString(s.getUserAgentString() + " KATINET/0.2.0 (Android)");
         setContentView(webView);
         new Thread(new Runnable() { public void run() {
             try {
@@ -110,6 +110,9 @@ public class MainActivity extends Activity {
             String path = parts.length > 1 ? parts[1] : "/";
             int contentLength = 0;
             String contentType = null;
+            String localHeader = null;
+            String hostHeader = null;
+            String originHeader = null;
             String line;
             while ((line = in.readLine()) != null && !line.isEmpty()) {
                 int colon = line.indexOf(':');
@@ -120,6 +123,12 @@ public class MainActivity extends Activity {
                     contentLength = Integer.parseInt(value);
                 } else if (name.equalsIgnoreCase("Content-Type")) {
                     contentType = value;
+                } else if (name.equalsIgnoreCase("X-KATINET-Local")) {
+                    localHeader = value;
+                } else if (name.equalsIgnoreCase("Host")) {
+                    hostHeader = value;
+                } else if (name.equalsIgnoreCase("Origin")) {
+                    originHeader = value;
                 }
             }
             byte[] body = new byte[0];
@@ -135,7 +144,9 @@ public class MainActivity extends Activity {
             }
             OutputStream out = client.getOutputStream();
             String cleanPath = path.split("\\?", 2)[0];
-            if (cleanPath.equals("/") || cleanPath.equals("/index.html")) {
+            if (cleanPath.startsWith("/local/node/")) {
+                handleNode(out, method, cleanPath, body, localHeader, hostHeader, originHeader);
+            } else if (cleanPath.equals("/") || cleanPath.equals("/index.html")) {
                 respond(out, 200, "text/html; charset=utf-8", asset("index.html"));
             } else if (cleanPath.equals("/wallet.js")) {
                 respond(out, 200, "text/javascript; charset=utf-8", asset("wallet.js"));
@@ -180,6 +191,158 @@ public class MainActivity extends Activity {
         out.write(body);
     }
 
+
+    // ---- KAT App Node add-on (Ivan spec 2026-12-29), Android parity ----
+    // OFF by default, strict opt-in, never auto-start. Config persists in
+    // kati-node-config.json in the app launch (files) directory. There is
+    // no Android katd build yet, so enabling honestly reports unavailable
+    // instead of faking a node; storage target/path/limit still persist
+    // for when an Android katd ships. Trusted katd only, never downloaded.
+    private java.io.File nodeConfigFile() {
+        return new java.io.File(getFilesDir(), "kati-node-config.json");
+    }
+    private String readNodeConfig() {
+        try {
+            java.io.File f = nodeConfigFile();
+            if (!f.exists()) return "{}";
+            byte[] buf = new byte[(int) f.length()];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int n = in.read(buf);
+                return new String(buf, 0, Math.max(n, 0), StandardCharsets.UTF_8);
+            }
+        } catch (Exception e) { return "{}"; }
+    }
+    private static String jsonStr(String js, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "\"" + key + "\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(js);
+        return m.find() ? m.group(1).replace("\\\\", "\\").replace("\\\"", "\"") : "";
+    }
+    private static boolean jsonBool(String js, String key) {
+        return java.util.regex.Pattern.compile(
+            "\"" + key + "\"\\s*:\\s*true").matcher(js).find();
+    }
+    private static int jsonInt(String js, String key) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+            "\"" + key + "\"\\s*:\\s*(-?\\d+)").matcher(js);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+    private static String jsonEsc(String v) {
+        return v.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+    private long dirSize(java.io.File f) {
+        if (f == null || !f.exists()) return 0;
+        if (f.isFile()) return f.length();
+        long total = 0;
+        java.io.File[] kids = f.listFiles();
+        if (kids != null) for (java.io.File k : kids) total += dirSize(k);
+        return total;
+    }
+    private String nodeStatusJson(String cfg, String messageOverride) {
+        boolean enabled = jsonBool(cfg, "enabled");
+        String target = jsonStr(cfg, "storageTarget");
+        if (!target.equals("usb") && !target.equals("external")) target = "desktop";
+        String custom = jsonStr(cfg, "storagePath");
+        int limit = Math.max(0, jsonInt(cfg, "diskLimitGB"));
+        java.io.File storage;
+        if (!custom.isEmpty()) storage = new java.io.File(custom);
+        else if (target.equals("desktop")) storage = new java.io.File(getFilesDir(), "katinet-node");
+        else {
+            java.io.File ext = getExternalFilesDir(null);
+            storage = new java.io.File(ext != null ? ext : getFilesDir(),
+                    target.equals("usb") ? "KATINET-Portable" : "KATINET-Node");
+        }
+        StringBuilder drives = new StringBuilder();
+        java.io.File[] extDirs = getExternalFilesDirs(null);
+        if (extDirs != null) {
+            for (int i = 0; i < extDirs.length; i++) {
+                if (extDirs[i] == null) continue;
+                if (drives.length() > 0) drives.append(",");
+                drives.append("{\"path\":\"").append(jsonEsc(extDirs[i].getAbsolutePath()))
+                      .append("\",\"label\":\"").append(i == 0 ? "Internal storage" : "SD / USB storage")
+                      .append("\",\"kind\":\"").append(i == 0 ? "external" : "usb")
+                      .append("\",\"freeBytes\":").append(extDirs[i].getFreeSpace())
+                      .append(",\"suggestedPath\":\"")
+                      .append(jsonEsc(new java.io.File(extDirs[i], "KATINET-Portable").getAbsolutePath()))
+                      .append("\"}");
+            }
+        }
+        String state = enabled ? "error" : "disabled";
+        String message = messageOverride != null ? messageOverride
+            : enabled ? "No Android katd build yet - the local node cannot start on Android. "
+                      + "Settings are saved; use the Windows EXE or Raspberry Pi build for a local node. "
+                      + "Nothing was downloaded and no node is running."
+                      : "Disabled (Default) - node is off. Toggle on in Settings to start it.";
+        return "{\"ok\":true,\"platform\":\"android\",\"available\":false,"
+            + "\"enabled\":" + enabled + ",\"status\":\"" + state + "\","
+            + "\"message\":\"" + jsonEsc(message) + "\","
+            + "\"storageTarget\":\"" + target + "\","
+            + "\"storagePath\":\"" + jsonEsc(storage.getAbsolutePath()) + "\","
+            + "\"customStoragePath\":\"" + jsonEsc(custom) + "\","
+            + "\"diskLimitGB\":" + limit + ","
+            + "\"diskUsedBytes\":" + dirSize(storage) + ","
+            + "\"diskFreeBytes\":" + storage.getFreeSpace() + ","
+            + "\"drives\":[" + drives + "],"
+            + "\"katdFound\":false,\"katdPath\":null,"
+            + "\"configPath\":\"" + jsonEsc(nodeConfigFile().getAbsolutePath()) + "\","
+            + "\"portable\":" + (!target.equals("desktop")) + ","
+            + "\"height\":null,\"peers\":null}";
+    }
+    private void handleNode(OutputStream out, String method, String path, byte[] body,
+                            String localHeader, String host, String origin) throws IOException {
+        boolean eject = path.equals("/local/node/eject");
+        boolean hostOk = host != null && (host.startsWith("127.0.0.1") || host.startsWith("localhost"));
+        boolean originOk = origin == null || origin.startsWith("http://127.0.0.1")
+                || origin.startsWith("http://localhost");
+        boolean headerOk = eject || "1".equals(localHeader);
+        if (!hostOk || !originOk || !headerOk) {
+            respond(out, 403, "application/json",
+                    "{\"ok\":false,\"error\":\"local only\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (path.equals("/local/node/status") && method.equals("GET")) {
+            respond(out, 200, "application/json",
+                    nodeStatusJson(readNodeConfig(), null).getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (!method.equals("POST")) {
+            respond(out, 405, "application/json",
+                    "{\"ok\":false,\"error\":\"POST required\"}".getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (path.equals("/local/node/config")) {
+            String cfg = new String(body, StandardCharsets.UTF_8);
+            boolean enabled = jsonBool(cfg, "enabled");
+            String target = jsonStr(cfg, "storageTarget");
+            if (!target.equals("usb") && !target.equals("external")) target = "desktop";
+            String saved = "{\n  \"enabled\": " + enabled
+                + ",\n  \"storageTarget\": \"" + target + "\""
+                + ",\n  \"storagePath\": \"" + jsonEsc(jsonStr(cfg, "storagePath")) + "\""
+                + ",\n  \"diskLimitGB\": " + Math.max(0, jsonInt(cfg, "diskLimitGB")) + "\n}\n";
+            try (java.io.FileOutputStream fos = new java.io.FileOutputStream(nodeConfigFile())) {
+                fos.write(saved.getBytes(StandardCharsets.UTF_8));
+            }
+            respond(out, 200, "application/json",
+                    nodeStatusJson(saved, null).getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (eject) {
+            respond(out, 200, "application/json",
+                    nodeStatusJson(readNodeConfig(),
+                        "Node is not running on Android - nothing to flush. Safe to eject.")
+                        .getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        if (path.equals("/local/node/pick-folder")) {
+            respond(out, 501, "application/json",
+                    ("{\"ok\":false,\"error\":\"folder picker unavailable on Android - "
+                     + "use Detect drives and tap a storage location\"}")
+                        .getBytes(StandardCharsets.UTF_8));
+            return;
+        }
+        respond(out, 404, "application/json",
+                "{\"ok\":false,\"error\":\"unknown local node route\"}".getBytes(StandardCharsets.UTF_8));
+    }
+
     /** Forward one request to a fixed gateway host over HTTPS. */
     private void proxy(OutputStream out, String gw, String rest, String method,
                        byte[] body, String contentType) throws IOException {
@@ -189,7 +352,7 @@ public class MainActivity extends Activity {
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(15000);
             conn.setRequestMethod(method);
-            conn.setRequestProperty("User-Agent", "KATINET/0.1.0 (Android)");
+            conn.setRequestProperty("User-Agent", "KATINET/0.2.0 (Android)");
             if (contentType != null) conn.setRequestProperty("Content-Type", contentType);
             if (body.length > 0) {
                 conn.setDoOutput(true);

@@ -24,6 +24,19 @@ height/peers, and a copyable node config snippet. Full guide:
 mainnet is NO-GO**; Block 1, the premine, and public runnable node source
 stay closed Ivan gates — joining opens none of them.
 
+## KAT App Node add-on (2026-12-29)
+- **Settings (⚙)** in the installed app: **Enable KAT Local Node & Wallet**
+  toggle, **OFF by default**, strict opt-in — the node daemon never
+  auto-starts, even with a saved config. Storage target Desktop/Local
+  AppData, USB flash drive (portable, zero host-PC leftovers), or external
+  drive (full/archive), with Browse/Select Drive + drive auto-detect, live
+  Disabled/Connecting/Syncing/Active status, active path, disk usage/limit.
+- Safe disconnect/eject flushes and stops `katd` cleanly; preference + path
+  persist in `kati-node-config.json` beside the launch location. Trusted
+  `katd` from Ivan / KAT Portable only — never downloaded, none bundled
+  (node source stays closed before Block 1); Android reports unavailable
+  until an Android katd exists. Guide: [docs/NODE-ADDON.md](docs/NODE-ADDON.md).
+
 ## Honest scope
 - KAT TLDs are a **KAT testnet registry — not ICANN, not DNS**. They resolve
   inside KATINET / KAT gateways / the portal, not in Chrome/Safari directly.
@@ -79,9 +92,9 @@ stay closed Ivan gates — joining opens none of them.
 
 ## Installers (2026-12-29)
 Official packaged builds, browser-CD style: **Windows**
-`KATINET-Setup-0.1.0.exe` (unsigned — SmartScreen may warn, verify the
-SHA-256), **Raspberry Pi** `katinet_0.1.0_arm64.deb` /
-`katinet-pi-0.1.0.tar.gz`, **Android** `KATINET-0.1.0.apk` (signed
+`KATINET-Setup-0.2.0.exe` (unsigned — SmartScreen may warn, verify the
+SHA-256), **Raspberry Pi** `katinet_0.2.0_arm64.deb` /
+`katinet-pi-0.2.0.tar.gz`, **Android** `KATINET-0.2.0.apk` (signed
 sideload, INTERNET permission only). Each serves the app on
 127.0.0.1 and proxies only the three fixed gateways; cross-check +
 witness verification unchanged. Downloads, checksums, install steps and
