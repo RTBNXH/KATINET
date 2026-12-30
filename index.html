@@ -30,9 +30,9 @@ main{padding:16px;max-width:900px;margin:0 auto;width:100%;overflow:auto;flex:1;
 .panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
 small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-emblem) center/contain no-repeat;border-radius:50%;flex:0 0 auto}.katEmblem.hd{width:36px;height:36px}.katEmblem.hero{width:132px;height:132px;margin:6px 0 2px;filter:drop-shadow(0 0 18px rgba(53,214,255,.45))}.katEmblem.wal{width:54px;height:54px;margin:4px auto}.katEmblem.mgr{width:38px;height:38px}h1 i{color:var(--red);font-style:normal}
 /* KATI web wallet — clean-room mobile wallet layout, RTBNXH black/red/cyan */
-#builtInPanel{background:transparent;border:0;padding:0;margin:0;position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:50;overflow:auto;padding:10px;filter:drop-shadow(-12px 0 32px rgba(0,0,0,.7))}
+#builtInPanel{background:transparent;border:0;padding:0;margin:0;position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:120;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
 #builtInPanel .kw{min-height:calc(100dvh - 20px)}
-@media(max-width:640px){#builtInPanel{width:100vw;padding:0}#builtInPanel .kw{border-radius:0;min-height:100dvh}}
+@media(max-width:640px){#builtInPanel{width:100vw;padding:0;background:#05050a}#builtInPanel .kw{border-radius:0;min-height:100dvh}}
 .kw{background:linear-gradient(160deg,#101018,#05050a 60%);border:1px solid #2a2a3a;border-radius:28px;padding:18px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(53,214,255,.25)}
 .kw .dots{display:flex;gap:6px;margin-bottom:12px}.kw .dots i{width:10px;height:10px;border-radius:50%}
 .kw .dots i:nth-child(1){background:var(--red)}.kw .dots i:nth-child(2){background:var(--amber)}.kw .dots i:nth-child(3){background:var(--cyan)}
@@ -77,21 +77,21 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 /* KATINET-native extensions */
 #extBtn.on{border-color:var(--cyan);color:var(--cyan)}
 #extCount{background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:800}
-.sidePanel{position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:60;overflow:auto;padding:10px;filter:drop-shadow(-12px 0 32px rgba(0,0,0,.7))}
+.sidePanel{position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:121;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
 .sidePanel .kw{min-height:calc(100dvh - 20px)}
-@media(max-width:640px){.sidePanel{width:100vw;padding:0}.sidePanel .kw{border-radius:0;min-height:100dvh}}
+@media(max-width:640px){.sidePanel{width:100vw;padding:0;background:#05050a}.sidePanel .kw{border-radius:0;min-height:100dvh}}
 .extCard{background:#14141f;border:1px solid #26263a;border-radius:16px;padding:14px;margin:10px 0}
 .extCard h4{margin:0 0 4px}.extCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .extCard .row button{flex:1}
 .tgl{position:relative;width:52px;height:28px;border-radius:99px;background:#23232f;border:1px solid #33334a;flex:none!important}
 .tgl::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#9b9ba6;transition:.15s}
 .tgl.on{background:#06351a;border-color:var(--green)}.tgl.on::after{left:27px;background:var(--green)}
-#extPermModal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#extPermModal{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
 #extPermModal .box{background:#101018;border:1px solid #33334a;border-radius:20px;max-width:420px;width:100%;padding:20px}
 #extPermModal li{margin:7px 0}
 #extFrame{width:100%;height:calc(100dvh - 150px);border:0;border-radius:16px;background:#0b0b14}
 /* Extensions dropdown + full manager (Opera-style clean-room, Ivan 2026-12-29) */
-#extMenu{position:fixed;top:54px;right:10px;z-index:90;width:min(340px,94vw);background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none}
+#extMenu{position:fixed;top:54px;right:10px;z-index:130;width:min(340px,94vw);background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none}
 #extMenu h4{margin:2px 0 8px}#extMenu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;padding:9px 6px;border-radius:10px}
 #extMenu .mi:hover{background:#1a1a28}#extMenu hr{border:0;border-top:1px solid #26263a;margin:8px 0}
 #extMenu .sec{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.4px;margin:10px 2px 4px}
@@ -103,7 +103,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 #extMenu .sub2 button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:7px 8px;border-radius:8px;color:var(--ink)}
 #extMenu .sub2 button:hover{background:#1a1a28}
 .pinBtn{border-color:#33334a}.pinBtn .extIcon{width:22px;height:22px;font-size:12px;margin:0;border-width:1px}
-#extManager{position:fixed;inset:0;z-index:70;background:#0a0a12;display:none;overflow:auto}
+#extManager{position:fixed;inset:0;z-index:125;background:#0a0a12;display:none;overflow:auto}
 #extManager .top{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid #26263a;flex-wrap:wrap;position:sticky;top:0;background:#0a0a12}
 #extManager .top h2{margin:0;font-size:20px}#extManager .top input[type=search]{flex:1;min-width:180px;max-width:460px;margin-left:auto;background:#000;color:var(--ink);border:1px solid #33334a;border-radius:99px;padding:9px 16px}
 #extManager .wrap{display:grid;grid-template-columns:190px 1fr;gap:0;max-width:1180px;margin:0 auto}
@@ -346,7 +346,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 <div id="settingsTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0"></div>
 <div id="settingsBody"></div>
 </div></div>
-<div id="connectModal" style="display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px"><div class="box" style="background:#14141f;border:1px solid #33334a;border-radius:16px;padding:20px;max-width:420px;width:100%">
+<div id="connectModal" style="display:none;position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px"><div class="box" style="background:#14141f;border:1px solid #33334a;border-radius:16px;padding:20px;max-width:420px;width:100%">
  <h3 id="connectTitle">Connect wallet</h3>
  <p id="connectBody"><small>Choose which wallet to connect. The site only sees your receive address — never your seed, password, or vault. Nothing is signed by connecting.</small></p>
  <button class="kwBig" id="connectWeb">Connect Web Wallet</button>
@@ -1292,7 +1292,7 @@ function openWalletPanel(which){
     else{openExtManager("get");
       banner("No KAT Wallet extension imported yet. Import its folder (Developer mode → Load unpacked → Select Folder), unlock it, then tap Connect on the site again. Or connect the Web Wallet instead.",true)}
   }else{
-    $("builtInPanel").style.display="block";
+    const bp=$("builtInPanel");bp.style.display="block";bp.scrollTop=0;
     if(typeof biRefreshHome==="function")biRefreshHome();
     if(typeof biWallet!=="undefined"&&biWallet){biShow("biMain");kwRefresh()}else biShow("biHome");
   }
@@ -2260,7 +2260,7 @@ async function kwAccelerate(p){
 }
 async function biOpenMain(){biShow("biMain");kwView("kwViewHome");await kwRefresh()}
 $("builtInBtn").onclick=()=>{const p=$("builtInPanel");
-  p.style.display=p.style.display==="block"?"none":"block";biRefreshHome();
+  p.style.display=p.style.display==="block"?"none":"block";p.scrollTop=0;biRefreshHome();
   if(biWallet){biShow("biMain");kwRefresh()}else biShow("biHome")};
 $("biCreateBtn").onclick=()=>{biShow("biCreate");$("biWords").style.display="none";$("biConfirm").style.display="none"};
 document.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{
