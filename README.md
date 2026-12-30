@@ -95,6 +95,15 @@ stay closed Ivan gates — joining opens none of them.
    vault, separate from Web Wallet); other unpacked code runs sandboxed
    (`allow-scripts`, CSP `connect-src 'none'`, bridge-only, permission
    prompt, never seed/password/vault).
+   **Extension clean slate (2026-12-30):** example/demo/sample entries
+   and orphan leftovers from old builds are purged from storage on load;
+   only extensions the user imported and installed remain. Developer
+   mode → **Remove all** returns Extensions to empty (wallet vaults are
+   not deleted; re-import the folder to restore its panel).
+   **Pi/RAK wallet extension (2026-12-30):** the KAT wallet extension
+   packaged for Raspberry Pi / RAK — import its folder in KATINET on the
+   Pi, or load unpacked in Chromium/Firefox on Pi OS. See
+   `docs/PI-EXTENSION.md`. Testnet only, local node on `127.0.0.1`.
 
 ## Run / test
 - Open `index.html` from an allowed origin (portal origin today;

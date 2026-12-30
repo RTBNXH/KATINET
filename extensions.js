@@ -50,7 +50,18 @@ function sanitizeExtState(raw){
         html:typeof e.html==="string"&&e.html.length<=262144?e.html:null};
     }
   }
-  if(!raw.installed||typeof raw.installed!=="object")return out;
+  /* Clean slate (Ivan 2026-12-30): example/demo/sample entries he never
+   * asked for are purged on read, and so is any local entry with no
+   * installed record (leftover from an old build/test import). Only
+   * extensions the user actually imported AND installed survive. The
+   * KAT wallet entry is never purged by name. */
+  for(const id of Object.keys(out.local)){
+    const e=out.local[id];
+    const junk=/^local-(example|demo|sample|placeholder|test-extension)\b/.test(id)||
+      /\b(example|demo|sample|placeholder)\b/i.test(e.name+" "+(e.desc||""));
+    if(junk&&e.kind!=="kat-wallet")delete out.local[id];
+  }
+  if(!raw.installed||typeof raw.installed!=="object"){out.local={};return out}
   for(const id of Object.keys(raw.installed)){
     const entry=extCatalogEntry(id)||out.local[id]; if(!entry)continue;
     const rec=raw.installed[id]; if(!rec||typeof rec!=="object")continue;
@@ -62,7 +73,17 @@ function sanitizeExtState(raw){
       allowPrivate:rec.allowPrivate===true,allowSearch:rec.allowSearch===true,pinned:rec.pinned===true,
       updateVersion:typeof rec.updateVersion==="string"&&/^\d+(\.\d+){0,3}$/.test(rec.updateVersion)?rec.updateVersion:null};
   }
+  for(const id of Object.keys(out.local))
+    if(!out.installed[id])delete out.local[id]; /* orphan leftover: purge */
   return out;
+}
+/* Remove every extension at once (Ivan 2026-12-30 clean slate). Wallet
+ * vaults are NOT touched: removing the KAT wallet extension entry only
+ * removes its panel; its encrypted vault stays until the user wipes it
+ * in the wallet itself, and re-importing the folder restores the panel. */
+function extRemoveAll(state){
+  const s=sanitizeExtState(state);
+  return{installed:{},local:{},devMode:s.devMode};
 }
 function extAllEntries(state){
   const s=sanitizeExtState(state);
@@ -182,7 +203,7 @@ function extRuntimeDoc(nonce){
   "call(\"ready\");<\/script></body></html>";
 }
 const KatExt={EXT_CATALOG,isKatWalletManifest,EXT_PERMISSION_TEXT,EXT_BRIDGE_METHODS,extCatalogEntry,
-  sanitizeExtState,extInstall,extSetEnabled,extRemove,extRevokePermission,
+  sanitizeExtState,extInstall,extSetEnabled,extRemove,extRemoveAll,extRevokePermission,
   extCan,extEnabledCount,extAllEntries,extEntry,extSetFlag,validateBridgeMessage,extRuntimeDoc};
 if(typeof module!=="undefined"&&module.exports)module.exports=KatExt;
 if(typeof window!=="undefined")window.KatExt=KatExt;

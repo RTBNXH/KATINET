@@ -300,7 +300,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
     <div class="toolbar" id="extDevTools" style="display:none">
      <button id="extLoadUnpacked">Load unpacked</button>
      <button id="extPack">Pack extension</button>
-     <span class="sp"></span><button id="extUpdateAll">Update</button>
+     <span class="sp"></span><button id="extRemoveAll">Remove all</button><button id="extUpdateAll">Update</button>
     </div>
     <p><small id="extDevHint">Turn on Developer mode for Load unpacked / Pack extension / Update. Unpacked extensions run sandboxed: no network, no storage, no keys — bridge requests need your approval.</small></p>
     <input type="file" id="extFileDir" webkitdirectory directory style="display:none">
@@ -1137,6 +1137,11 @@ $("inspectBtn").onclick=()=>{const p=$("inspect");
 const EXT_KEY="kati.extensions.v1";
 let walletConnected=null, extNonce=null, extAccountApproved=false, extRuntimeId=null, extFilter="all", extView="mine";
 const extState=()=>KatExt.sanitizeExtState(store.get(EXT_KEY,null));
+/* Clean slate (Ivan 2026-12-30): write the purged state back once on load
+ * so example/legacy entries he never asked for are gone from storage,
+ * not just hidden. Only user-imported+installed extensions survive. */
+try{const _rawExt=store.get(EXT_KEY,null);
+  if(_rawExt)store.set(EXT_KEY,KatExt.sanitizeExtState(_rawExt))}catch(e){}
 const extSave=s=>{store.set(EXT_KEY,s);refreshWallet();renderExtensions()};
 const extEntryOf=id=>KatExt.extEntry(extState(),id);
 const katWalletEntry=()=>{const s=extState();return KatExt.extAllEntries(s)
@@ -1757,6 +1762,11 @@ $("extFileDir").onchange=async e=>{const files={};
   e.target.value="";await extLoadUnpackedFiles(files)};
 $("extPack").onclick=extPackFlow;
 $("extUpdateAll").onclick=extUpdateAll;
+$("extRemoveAll").onclick=()=>{
+  if(!Object.keys(extState().installed).length)return banner("No extensions installed — already clean.");
+  if(!confirm("Remove ALL extensions? Nothing is preinstalled, so this returns Extensions to empty. Wallet vaults are not deleted — re-import the KAT wallet folder to get its panel back."))return;
+  extSave(KatExt.extRemoveAll(extState()));
+  banner("All extensions removed. Extensions is empty — import only what you choose.")};
 $("extRuntimeClose").onclick=()=>{$("extRuntimePanel").style.display="none";
   $("extFrame").removeAttribute("srcdoc");extNonce=null;extRuntimeId=null};
 const kwExtBtn=$("kwExtensionsBtn");

@@ -544,4 +544,24 @@ for (const x of ["connectModal","connectWeb","connectExt","Connect Web Wallet",
 assert.ok(!html.includes('showHomeKeepBadge();biRefreshHome()'),
   "Web Wallet button must not hide the site"); n++;
 
+/* extension clean slate (Ivan 2026-12-30: examples he never asked for) */
+{ const dirty={devMode:true,
+    local:{"local-example-tool":{name:"Example Tool",version:"1.0.0",desc:"demo",permissions:["panel"]},
+      "local-orphan":{name:"Orphan",version:"1.0.0",permissions:["panel"]},
+      "local-kat-wallet":{name:"KAT Wallet",version:"0.4.0",kind:"kat-wallet",permissions:["panel"]},
+      "local-my-tool":{name:"My Tool",version:"1.0.0",permissions:["panel"]}},
+    installed:{"local-example-tool":{enabled:true,permissions:["panel"]},
+      "local-kat-wallet":{enabled:true,permissions:["panel"]},
+      "local-my-tool":{enabled:true,permissions:["panel"]},
+      "kat-wallet":{enabled:true,permissions:["panel"]}}};
+  const clean=KatExt.sanitizeExtState(dirty);
+  eq(Object.keys(clean.local).sort().join(","),"local-kat-wallet,local-my-tool");
+  eq(!!clean.installed["local-example-tool"],false);
+  eq(!!clean.installed["kat-wallet"],false); /* legacy prepped catalog dropped */
+  const wiped=KatExt.extRemoveAll(clean);
+  eq(Object.keys(wiped.installed).length+Object.keys(wiped.local).length,0);
+  eq(wiped.devMode,true); }
+for (const x of ["extRemoveAll","Remove ALL extensions","already clean"])
+  { assert.ok(html.includes(x), "missing clean-slate " + x); n++; }
+
 console.log("KATI tests PASS", n + "/" + n);
