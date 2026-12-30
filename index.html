@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KATINET — Katinternet (KATI) browser for KAT domains</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src https://gateway.8ie8ieengine.xyz https://gateway2.8ie8ieengine.xyz https://gateway3.8ie8ieengine.xyz; frame-src blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<style>
+:root{--bg:#05050a;--bar:#0e0e17;--tile:#161622;--cyan:#35d6ff;--red:#e10600;--ink:#f2f2f5;--mute:#9b9ba6;--amber:#ffb703;--green:#2ee66b;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}
+header{display:flex;gap:6px;align-items:center;padding:8px;background:var(--bar);border-bottom:2px solid var(--red);flex-wrap:wrap}
+button{background:var(--tile);color:var(--ink);border:1px solid #333;border-radius:8px;padding:8px 11px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#addr{flex:1;min-width:180px;background:#000;color:var(--ink);border:1px solid #333;border-radius:8px;padding:9px 12px;font-size:16px}
+#badge{font-weight:700;font-size:12px;padding:5px 9px;border-radius:99px;border:1px solid #444}
+.b-verified{color:var(--green);border-color:var(--green)}.b-degraded{color:var(--amber);border-color:var(--amber)}
+.b-conflict,.b-error{color:#ff5a52;border-color:var(--red)}.b-neutral{color:var(--mute)}
+#banner{display:none;padding:8px 12px;font-size:14px;background:#2a1d00;color:var(--amber)}
+#banner.err{background:#2a0505;color:#ff8a84}
+main{padding:16px;max-width:900px;margin:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tile{background:var(--tile);border:1px solid #2a2a3a;border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%}
+.tile b{color:var(--cyan)}.tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+#site{width:100%;height:calc(100vh - 120px);border:0;background:#fff;display:none}
+#inspect{display:none;background:var(--bar);border-top:1px solid #333;padding:12px 16px;font-size:13px;white-space:pre-wrap;word-break:break-all}
+.panel{display:none}.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
+small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:normal}
+</style></head><body>
+<header>
+<button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
+<button id="reload" title="Reload">⟳</button><button id="home" title="Home">⌂</button>
+<input id="addr" placeholder="name.kat  ·  name.nexthustle  ·  or search" autocomplete="off" spellcheck="false">
+<button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
+<button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
+<button id="walletBtn" title="Wallet connect (optional, no seed)">Wallet</button>
+<button id="inspectBtn">Inspect</button>
+</header>
+<div id="banner"></div>
+<main id="homeView">
+<h1>KATI<i>NET</i></h1>
+<p><b>Katinternet</b> — KATI for short. Type a KAT domain, it opens full-screen like a normal web page.</p>
+<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b>
+Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
+<div class="tiles" id="tiles"></div>
+<p><small id="gwline">Gateways: checking…</small></p>
+<p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p>
+<div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
+<ul id="histList"></ul><button id="clearHist">Clear history</button></div>
+<div class="panel" id="searchPanel"><h3>Search results</h3><ul id="searchList"></ul></div>
+</main>
+<iframe id="site" sandbox="allow-scripts" title="KAT domain site"></iframe>
+<div id="inspect"></div>
+<script>
+"use strict";
+/* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
+const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals"];
+const GATEWAYS=[
+ {id:"gateway", base:"https://gateway.8ie8ieengine.xyz", witness:false},
+ {id:"gateway2",base:"https://gateway2.8ie8ieengine.xyz",witness:true,pubkey:"de61b69009e0e3f63ff15b90df22b7123809be73f6abbbaa4560f1370a4d8433"},
+ {id:"gateway3",base:"https://gateway3.8ie8ieengine.xyz",witness:true,pubkey:"2892389f35abb4155dd6484aef5769717d84e735661a14166df53c9520164992"}];
+const GENESIS="00000000099973128de7aa365e79c0ef1493fd8f1e7ece02b0d7e3ed18f4d878";
+const START=[["killahstore-20261225.kat","RTBNXH store (live testnet site)"],
+ ["killahaudiotools.kat","Killah Audio Tools"],["nexthustle.kat","NextHustle"],
+ ["whitepaper.kat","KAT whitepaper"],["killah.kat","Killah"]];
+const CSP="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'";
+
+/* ---- pure logic (tested in node) ---- */
+function parseAddress(raw){
+  if(typeof raw!=="string")return{kind:"search",q:""};
+  let s=raw.trim().toLowerCase(); if(!s)return{kind:"home"};
+  s=s.replace(/^(kati|kat):\/\//,"").replace(/^https?:\/\//,"");
+  const slash=s.indexOf("/"); const host=(slash<0?s:s.slice(0,slash)).replace(/\.$/,"");
+  const path=slash<0?"":s.slice(slash);
+  if(/\s/.test(host))return{kind:"search",q:raw.trim()};
+  const m=host.match(/^([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)\.([a-z0-9]+)$/);
+  if(!m)return{kind:"search",q:raw.trim()};
+  if(!TLDS.includes(m[2]))return{kind:"unknown-tld",name:host,tld:m[2]};
+  return{kind:"name",name:host,label:m[1],tld:m[2],path};
+}
+function extractSite(records){
+  if(!records)return null; const s=records.site;
+  if(typeof s==="string")return s||null;
+  if(s&&typeof s.data==="string")return s.data||null;
+  return null;
+}
+function normalizeDomain(gwId,json){
+  if(!json||typeof json!=="object")return{gw:gwId,state:"error"};
+  const name=json.name, owner=json.owner||null;
+  const insc=json.inscription_id||json.inscriptionId||null;
+  if(!name||(!owner&&!insc))return{gw:gwId,state:"notfound"};
+  return{gw:gwId,state:"found",name,owner,insc,height:json.height??null,
+         site:extractSite(json.records),records:json.records||{}};
+}
+async function sha256hex(text){
+  if(typeof crypto!=="undefined"&&crypto.subtle){
+    const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+    return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+  }
+  return "unhashed:"+text.length;
+}
+/* answers: normalizeDomain results + siteHash each. Returns trust verdict. */
+function crossCheck(answers){
+  const found=answers.filter(a=>a.state==="found");
+  const notfound=answers.filter(a=>a.state==="notfound");
+  if(!found.length)return{verdict:notfound.length>=2?"notfound":"unreachable",found};
+  const key=a=>[a.owner,a.insc,a.siteHash||""].join("|");
+  const groups={}; found.forEach(a=>{(groups[key(a)]=groups[key(a)]||[]).push(a)});
+  const ranked=Object.values(groups).sort((x,y)=>y.length-x.length);
+  if(ranked.length>1&&ranked[0].length<2)return{verdict:"conflict",found,groups:ranked};
+  if(ranked.length>1)return{verdict:"conflict",found,groups:ranked}; /* any disagreement = fail-closed */
+  const agree=ranked[0];
+  const hasWitness=agree.some(a=>a.gw==="gateway2"||a.gw==="gateway3");
+  return{verdict:(agree.length>=2&&hasWitness)?"verified":"degraded",found,agree};
+}
+function injectCSP(html){
+  const meta='<meta http-equiv="Content-Security-Policy" content="'+CSP+'">';
+  if(/<head[^>]*>/i.test(html))return html.replace(/<head[^>]*>/i,m=>m+meta);
+  return meta+html;
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,TLDS,GATEWAYS,CSP};
+}
+
+/* ---- browser shell ---- */
+if(typeof document!=="undefined"){
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
+             set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let navStack=[],navIdx=-1,current=null,lastInspect="",currentVerdict=null;
+function badge(text,cls){const b=$("badge");b.textContent=text;b.className=cls}
+function banner(msg,err){const b=$("banner");b.style.display=msg?"block":"none";
+  b.textContent=msg||"";b.className=err?"err":""}
+function showHome(){$("site").style.display="none";$("homeView").style.display="block";
+  badge("TESTNET","b-neutral");banner("");current=null;currentVerdict=null}
+async function fetchJSON(url,ms=6000){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+  try{const r=await fetch(url,{signal:c.signal});clearTimeout(t);
+    if(r.status===404)return{__404:true}; if(!r.ok)throw new Error("HTTP "+r.status);
+    return await r.json();}catch(e){clearTimeout(t);throw e}
+}
+async function resolveName(name){
+  badge("RESOLVING","b-neutral");banner("");
+  const answers=await Promise.all(GATEWAYS.map(async g=>{
+    try{
+      const [st,dom]=await Promise.all([fetchJSON(g.base+"/status"),
+        fetchJSON(g.base+"/domain/"+encodeURIComponent(name))]);
+      if(st.genesisHash&&st.genesisHash!==GENESIS)
+        return{gw:g.id,state:"error",error:"genesis mismatch"};
+      const a=dom.__404?{gw:g.id,state:"notfound"}:normalizeDomain(g.id,dom);
+      a.gwHeight=st.height;a.peers=st.peers;
+      if(a.state==="found"&&a.site)a.siteHash=await sha256hex(a.site);
+      return a;
+    }catch(e){return{gw:g.id,state:"error",error:String(e.message||e)}}
+  }));
+  const res=crossCheck(answers);
+  lastInspect=answers.map(a=>a.gw+": "+a.state+
+    (a.owner?" owner="+a.owner:"")+(a.insc?" insc="+a.insc:"")+
+    (a.siteHash?" siteHash="+a.siteHash.slice(0,16)+"…":"")+
+    (a.gwHeight!=null?" gwHeight="+a.gwHeight:"")+(a.error?" err="+a.error:"")).join("\n")
+    +"\nverdict: "+res.verdict;
+  $("inspect").textContent=lastInspect;
+  if(res.verdict==="verified"||res.verdict==="degraded"){
+    const a=res.agree[0];current=name;currentVerdict=res.verdict;
+    badge(res.verdict.toUpperCase(),res.verdict==="verified"?"b-verified":"b-degraded");
+    banner(res.verdict==="degraded"
+      ?"DEGRADED: only one gateway confirmed this name. Site shown sandboxed; wallet actions blocked.":"");
+    if(!a.site){banner(name+" is claimed but has no site record yet. Owner "+(a.owner||"?"));showHomeKeepBadge();return}
+    if(a.site.length>2000000){badge("TOO LARGE","b-error");showHomeKeepBadge();banner(name+" site record exceeds 2 MB cap — not rendering.",true);return}
+    const f=$("site");f.srcdoc=injectCSP(a.site);
+    f.style.display="block";$("homeView").style.display="none";
+    pushHistory(name);
+  }else if(res.verdict==="conflict"){
+    badge("CONFLICT","b-conflict");showHomeKeepBadge();
+    banner("CONFLICT: gateways disagree on owner/inscription/site for "+name+
+      ". Not rendering (fail-closed). Tap Inspect for evidence.",true);
+  }else if(res.verdict==="notfound"){
+    badge("NOT FOUND","b-neutral");showHomeKeepBadge();
+    banner(name+" is not claimed on KAT testnet (2+ gateways agree). Claiming happens in the portal/Forge, not here.");
+  }else{
+    badge("UNREACHABLE","b-error");showHomeKeepBadge();
+    banner("Gateways unreachable from this origin (CORS allowlist or network). "+
+      "KATINET must be hosted on an allowed origin, or ship as extension/desktop. No fake data shown.",true);
+  }
+}
+function showHomeKeepBadge(){$("site").style.display="none";$("homeView").style.display="block"}
+function pushHistory(name){
+  let h=store.get("kati.history",[]).filter(x=>x!==name);h.unshift(name);
+  store.set("kati.history",h.slice(0,200));renderHist();
+}
+function renderHist(){
+  const h=store.get("kati.history",[]),b=store.get("kati.bookmarks",[]);
+  $("histList").innerHTML="";
+  [...b.map(x=>"★ "+x),...h].forEach(x=>{
+    const li=document.createElement("li");const a=document.createElement("a");
+    a.textContent=x;a.onclick=()=>navigate(x.replace("★ ",""));li.appendChild(a);
+    $("histList").appendChild(li);});
+}
+async function search(q){
+  badge("SEARCH","b-neutral");showHomeKeepBadge();
+  $("searchPanel").style.display="block";$("searchList").innerHTML="<li>Searching…</li>";
+  let names=[];
+  try{const d=await fetchJSON(GATEWAYS[1].base+"/domains");
+    names=(d.domains||[]).map(x=>x.name).filter(n=>n&&n.includes(q.toLowerCase()));
+  }catch(e){/* honest empty below */}
+  $("searchList").innerHTML=names.length?"":"<li>No matching KAT names (or gateway unreachable from this origin).</li>";
+  names.slice(0,50).forEach(n=>{const li=document.createElement("li");
+    const a=document.createElement("a");a.textContent=n;a.onclick=()=>navigate(n);
+    li.appendChild(a);$("searchList").appendChild(li);});
+}
+function navigate(raw,push=true){
+  const p=parseAddress(raw);$("addr").value=raw;
+  if(push){navStack=navStack.slice(0,navIdx+1);navStack.push(raw);navIdx++}
+  $("back").disabled=navIdx<=0;$("fwd").disabled=navIdx>=navStack.length-1;
+  if(p.kind==="home")return showHome();
+  if(p.kind==="name")return resolveName(p.name);
+  if(p.kind==="unknown-tld"){showHomeKeepBadge();badge("UNKNOWN TLD","b-degraded");
+    banner("."+p.tld+" is not a KAT TLD yet (live: "+TLDS.map(t=>"."+t).join(" ")+"). Searching instead…");
+    return search(p.name)}
+  return search(p.q);
+}
+$("go").onclick=()=>navigate($("addr").value);
+$("addr").addEventListener("keydown",e=>{if(e.key==="Enter")navigate($("addr").value)});
+$("home").onclick=()=>navigate("");
+$("reload").onclick=()=>{if(navIdx>=0)navigate(navStack[navIdx],false)};
+$("back").onclick=()=>{if(navIdx>0){navIdx--;navigate(navStack[navIdx],false)}};
+$("fwd").onclick=()=>{if(navIdx<navStack.length-1){navIdx++;navigate(navStack[navIdx],false)}};
+$("star").onclick=()=>{if(!current)return banner("Open a site first, then bookmark it.");
+  let b=store.get("kati.bookmarks",[]);
+  b=b.includes(current)?b.filter(x=>x!==current):[current,...b];
+  store.set("kati.bookmarks",b);renderHist();banner("Bookmarks updated (this device only).")};
+$("histBtn").onclick=()=>{const p=$("histPanel");
+  p.style.display=p.style.display==="block"?"none":"block";renderHist()};
+$("clearHist").onclick=()=>{store.set("kati.history",[]);renderHist()};
+$("inspectBtn").onclick=()=>{const p=$("inspect");
+  p.style.display=p.style.display==="block"?"none":"block";
+  p.textContent=lastInspect||"Nothing resolved yet."};
+$("walletBtn").onclick=async()=>{
+  if(current&&currentVerdict!=="verified")return banner("Wallet blocked: this name is not VERIFIED (degraded/conflict). Connect from home or a verified site only.",true);
+  const prov=window.kat||window.katWallet;
+  if(prov&&typeof prov.request!=="function")return banner("Wallet provider present but malformed — refusing to use it.",true);
+  if(!prov)return banner("No KAT wallet extension detected. KATINET holds no keys or seed — install the KAT extension to connect (optional).");
+  try{const accts=await prov.request({method:"kat_requestAccounts"});
+    banner("Wallet connected: "+(accts&&accts[0]||"address hidden")+" — signing always confirmed in the extension, never here.");
+  }catch(e){banner("Wallet connect declined or unavailable.",true)}
+};
+START.forEach(([name,desc])=>{const b=document.createElement("button");
+  b.className="tile";const t=document.createElement("b");t.textContent=name;
+  const s=document.createElement("span");s.textContent=desc;
+  b.append(t,s);b.onclick=()=>navigate(name);$("tiles").appendChild(b);});
+renderHist();
+Promise.all(GATEWAYS.map(g=>fetchJSON(g.base+"/status").then(s=>g.id+" h"+s.height+" peers"+s.peers).catch(()=>g.id+" unreachable")))
+ .then(parts=>$("gwline").textContent="Gateways: "+parts.join(" · "));
+}
+</script></body></html>

@@ -1,0 +1,64 @@
+# KATINET — Katinternet (KATI)
+
+**Katinternet** is the long name. **KATI** is the shorty. **KATINET** is the
+product/repo name. Home domain: `katinet.xyz` (Ivan registering 2026-12-29,
+multi-year; deploy only after his confirmation — this repo does not claim the
+domain is live until then).
+
+KATINET is a browser for KAT dot-domains. Type `something.kat`,
+`something.nexthustle`, `something.kom` (live testnet registry TLDs:
+`.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise`) and the
+site opens full-screen like a normal web page — inscription details stay
+behind the Inspect button.
+
+## Honest scope
+- KAT TLDs are a **KAT testnet registry — not ICANN, not DNS**. They resolve
+  inside KATINET / KAT gateways / the portal, not in Chrome/Safari directly.
+- Testnet only. Mainnet, Block 1, and the premine are separate Ivan gates,
+  unchanged by this repo.
+- No token. An earlier uploaded draft simulated a "KATI•INTERNET•COIN"
+  KatRune; that was **not approved and is not in this build**.
+
+## How it works
+1. Address bar parses `name.kat`, `kati://name.kat`, pasted `https://…`, or
+   free text → search. Unknown TLDs get an honest message, never a silent
+   DNS fallback.
+2. Resolver queries gateway + gateway2 + gateway3 in parallel and
+   cross-checks genesis, owner, inscription id, and SHA-256 of the site HTML.
+   **VERIFIED** (≥2 agree incl. a signed-witness RAK gateway) /
+   **DEGRADED** (1 answered, amber, wallet blocked) /
+   **CONFLICT** (disagreement — fail-closed, site not rendered) /
+   **NOT FOUND** (≥2 agree unclaimed).
+3. Sites render in `<iframe sandbox="allow-scripts">` with an injected CSP
+   (`connect-src 'none'`, no forms/popups/same-origin). Site JS cannot reach
+   the shell, storage, wallet, or network. 2 MB site cap.
+4. Bookmarks/history are local to the device. No account, no telemetry.
+5. **Wallet: extension provider only.** KATINET holds no keys, no seed, no
+   vault — same posture as the Five Guardians / TV watch-only surfaces.
+   Connect happens only on user click via the injected KAT extension
+   provider; signing is confirmed inside the extension, never here; wallet
+   is blocked on DEGRADED/CONFLICT names.
+
+## Run / test
+- Open `index.html` from an allowed origin (portal origin today;
+  `https://katinet.xyz` + `https://www.katinet.xyz` after the gateway CORS
+  allowlist ships — see `docs/CORS-DEPLOY.md`). Elsewhere it shows an honest
+  CORS error, never fake data.
+- Tests: `node tests/test-kati.js` (parser, record shapes, cross-check
+  verdicts, CSP/sandbox posture, banned-pattern scan).
+
+## Roadmap
+v0 single-file → v1 PWA (shell-only cache) → v2 Chromium extension (omnibox
+`kati`, solves CORS, real "type .kat in my normal browser") → v3 desktop
+(Tauri, `kati://` handler). Update checks are notify-only via signed
+manifest; **no auto-update, ever**.
+
+## Paper trail
+- 2026-12-29: Ivan + another agent draft `KATINTERNET.html` (183 KB shell;
+  localStorage resolver + token simulation assessed and dropped, shell ideas
+  kept, none of its code). Clean-room prototype + spec built same day.
+- 2026-12-29: `kati.xyz` found listed for sale at $17,888; Ivan chose
+  **KATINET.xyz** — "The main name is Katinternet… KATI became the shorty."
+- 2026-12-29: this repo created; security audit in `SECURITY.md`.
+
+RTBNXH ecosystem. Build functional technology that lasts.

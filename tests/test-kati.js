@@ -1,0 +1,61 @@
+// Extract pure-logic script from index.html and test it. Run: node test-kati.js
+const fs = require("fs"), assert = require("assert");
+const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
+const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const m = { exports: {} };
+new Function("module", "exports", js)(m, m.exports);
+const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP } = m.exports;
+let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
+
+// parser
+eq(parseAddress("killah.kat").kind, "name");
+eq(parseAddress("KATI://KillahStore-20261225.KAT/store").name, "killahstore-20261225.kat");
+eq(parseAddress("https://studio.nexthustle/").tld, "nexthustle");
+eq(parseAddress("x.8ie").kind, "name"); eq(parseAddress("x.kom").kind, "name");
+eq(parseAddress("x.rom").kind, "name"); eq(parseAddress("x.company").kind, "name");
+eq(parseAddress("x.enterprise").kind, "name"); eq(parseAddress("x.katordinals").kind, "name");
+eq(parseAddress("x.com").kind, "unknown-tld");
+eq(parseAddress("hello world").kind, "search");
+eq(parseAddress("").kind, "home");
+eq(parseAddress("-bad.kat").kind, "search");
+eq(parseAddress("a_b.kat").kind, "search");
+
+// site extraction, both live shapes
+eq(extractSite({ site: "<h1>x</h1>" }), "<h1>x</h1>");
+eq(extractSite({ site: { contentType: "text/html", data: "<h1>y</h1>" } }), "<h1>y</h1>");
+eq(extractSite({}), null); eq(extractSite(null), null);
+
+// normalization, gateway1 vs RAK field names
+const g1 = normalizeDomain("gateway", { name: "a.kat", owner: "tkat1x", inscriptionId: "i1", height: 5, records: { site: "S" } });
+const g2 = normalizeDomain("gateway2", { name: "a.kat", owner: "tkat1x", inscription_id: "i1", height: 5, records: { site: { data: "S" } } });
+eq(g1.insc, "i1"); eq(g2.insc, "i1"); eq(g2.site, "S");
+eq(normalizeDomain("gateway3", { name: "a.kat" }).state, "notfound");
+
+// cross-check verdicts
+const A = (gw, owner, hash) => ({ gw, state: "found", owner, insc: "i1", siteHash: hash });
+eq(crossCheck([A("gateway", "o", "h"), A("gateway2", "o", "h")]).verdict, "verified");
+eq(crossCheck([A("gateway", "o", "h")]).verdict, "degraded");
+eq(crossCheck([A("gateway2", "o", "h"), A("gateway3", "o", "h")]).verdict, "verified");
+eq(crossCheck([A("gateway", "o", "h"), A("gateway2", "EVIL", "h")]).verdict, "conflict");
+eq(crossCheck([A("gateway", "o", "h"), A("gateway2", "o", "h"), A("gateway3", "o", "DIFF")]).verdict, "conflict");
+eq(crossCheck([{ gw: "gateway", state: "notfound" }, { gw: "gateway2", state: "notfound" }]).verdict, "notfound");
+eq(crossCheck([{ gw: "gateway", state: "error" }]).verdict, "unreachable");
+
+// CSP injection
+const out = injectCSP("<html><head><title>t</title></head><body>x</body></html>");
+assert.ok(out.includes("Content-Security-Policy") && out.includes("connect-src 'none'")); n++;
+assert.ok(injectCSP("<h1>bare</h1>").startsWith("<meta")); n++;
+// sandbox attr present, no allow-same-origin anywhere
+assert.ok(html.includes('sandbox="allow-scripts"')); n++;
+assert.ok(!html.includes("allow-same-origin")); n++;
+// no seed/key handling in shell
+assert.ok(!/mnemonic|seed phrase|privateKey/i.test(html.replace("no seed", ""))); n++;
+
+
+// security posture assertions (source-level)
+const src=html;
+const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","kat_requestAccounts"];
+must.forEach(x=>{assert(src.includes(x),"missing "+x);n++;});
+const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","mnemonic","privateKey"];
+banned.forEach(x=>{assert(!src.includes(x),"banned present "+x);n++;});
+console.log("KATI tests PASS", n + "/" + n);
