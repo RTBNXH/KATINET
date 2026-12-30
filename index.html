@@ -138,6 +138,15 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 .switch i:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#8a8aa3;transition:.15s}
 .switch input:checked+i{background:#3b2fd4;border-color:var(--cyan)}
 .switch input:checked+i:after{left:27px;background:#fff}
+/* Pi / low-power perf mode (2026-12-30): same look, cheaper paint.
+   Drop-shadows and big blur shadows are the #1 Pi GPU cost; animated
+   Web3 sites keep transform/opacity motion, shell stops repainting. */
+html.piPerf .katEmblem.hero,html.piPerf #builtInPanel,html.piPerf .sidePanel{filter:none}
+html.piPerf .kw,html.piPerf #extMenu{box-shadow:0 4px 14px rgba(0,0,0,.6)}
+html.piPerf .tile,html.piPerf .mgrCard{content-visibility:auto;contain-intrinsic-size:auto 120px}
+html.piPerf *{scroll-behavior:auto!important}
+html.perfHidden *,html.perfHidden *::before,html.perfHidden *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body>
 <header>
 <span class="katEmblem hd" role="img" aria-label="KAT emblem" title="KAT — Killah Audio Tools"></span>
@@ -674,13 +683,15 @@ function injectCSP(html){
 /* Site wallet bridge: sandboxed KAT sites get window.katordinals via
    postMessage to the shell. Site never sees keys/seed/vault; shell prompts
    user to choose Web Wallet or Extension Wallet and approve each connect. */
-const SITE_WALLET_METHODS=["requestAccounts","getAccounts","getBalance","disconnect","requestSign"];
+const SITE_WALLET_METHODS=["requestAccounts","getAccounts","getBalance","disconnect","requestSign","getLiveData"];
 function validateSiteMessage(data,nonce){
   if(!data||typeof data!=="object"||data.katinetSite!==1)return{ok:false};
   if(!nonce||data.nonce!==nonce)return{ok:false};
   if(typeof data.id!=="string"||!data.id||data.id.length>80)return{ok:false};
   if(!SITE_WALLET_METHODS.includes(data.method))return{ok:false};
   const params=(data.params&&typeof data.params==="object")?data.params:{};
+  if(data.method==="requestAccounts"&&params.preferredWallet!==undefined&&!["web","ext"].includes(params.preferredWallet))return{ok:false};
+  if(data.method==="getLiveData"&&params.kind!==undefined&&params.kind!=="katex")return{ok:false};
   if(data.method==="requestSign"){
     if(typeof params.to!=="string"||!params.to.startsWith("tkat1"))return{ok:false};
     if(typeof params.amount!=="string"||!/^\d+(\.\d{1,8})?$/.test(params.amount))return{ok:false};
@@ -690,9 +701,9 @@ function validateSiteMessage(data,nonce){
 function siteBridgeScript(nonce){
   return "<script>(function(){var N="+JSON.stringify(nonce)+",seq=0,pend={};"+
   "window.addEventListener('message',function(e){var d=e.data;if(!d||d.katinetSiteReply!==1||d.nonce!==N)return;var p=pend[d.id];if(!p)return;delete pend[d.id];if(d.ok)p.res(d.result);else p.rej(new Error(d.error||'Wallet request declined'))});"+
-  "function call(m,params){return new Promise(function(res,rej){var id='s'+(++seq)+Date.now();pend[id]={res:res,rej:rej};parent.postMessage({katinetSite:1,nonce:N,id:id,method:m,params:params||{}},'*');setTimeout(function(){if(pend[id]){delete pend[id];rej(new Error('Wallet connect timed out — unlock a KATINET wallet and try again'))}},180000)})}"+
-  "window.katordinals={isKatordinalsWallet:true,isKatinetWallet:true,requestAccounts:function(){return call('requestAccounts')},getAccounts:function(){return call('getAccounts')},getBalance:function(){return call('getBalance')},disconnect:function(){return call('disconnect')},requestSign:function(params){return call('requestSign',params)}};"+
-  "window.katinet={call:call};"+
+  "function call(m,params){return new Promise(function(res,rej){var id='s'+(++seq)+Date.now();pend[id]={res:res,rej:rej};parent.postMessage({katinetSite:1,nonce:N,id:id,method:m,params:params||{}},'*');setTimeout(function(){if(pend[id]){delete pend[id];rej(new Error('Wallet connect timed out — unlock a KATINET wallet and try again'))}},m==='requestAccounts'?600000:60000)})}"+
+  "window.katordinals={isKatordinalsWallet:true,isKatinetWallet:true,requestAccounts:function(opts){return call('requestAccounts',opts||{})},getAccounts:function(){return call('getAccounts')},getBalance:function(){return call('getBalance')},disconnect:function(){return call('disconnect')},requestSign:function(params){return call('requestSign',params)}};"+
+  "window.katinet={call:call,getLiveData:function(kind){return call('getLiveData',{kind:kind||'katex'})}};"+
   "try{window.dispatchEvent(new Event('katordinals#initialized'))}catch(e){}})();<\/script>";
 }
 function siteDoc(html,nonce){
@@ -909,6 +920,19 @@ if(typeof module!=="undefined"&&module.exports){
 /* ---- browser shell ---- */
 if(typeof document!=="undefined"){
 const $=id=>document.getElementById(id);
+/* Pi perf mode: ARM Linux (Raspberry Pi) or <=4 cores / <=4GB device
+   memory gets cheaper paint automatically; ?perf=pi forces it,
+   ?perf=full disables it, choice persists. Visual only — resolver,
+   cross-check, witness and wallet logic are untouched. */
+try{const q=new URLSearchParams(location.search).get("perf");
+  if(q==="pi"||q==="full")localStorage.setItem("katinetPerf",q);
+  const pref=localStorage.getItem("katinetPerf");
+  const arm=/arm|aarch64/i.test(navigator.userAgent||"")&&/linux/i.test(navigator.userAgent||"");
+  const low=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4;
+  if(pref==="pi"||(pref!=="full"&&(arm||low)))document.documentElement.classList.add("piPerf");
+}catch(e){}
+document.addEventListener("visibilitychange",()=>{
+  document.documentElement.classList.toggle("perfHidden",document.hidden);});
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let navStack=[],navIdx=-1,current=null,lastInspect="",currentVerdict=null,siteNonce=null,siteConnected=null,sitePending=null;
@@ -1181,6 +1205,23 @@ window.addEventListener("message",async e=>{
   if(!v.ok)return;
   if(!current||currentVerdict!=="verified")
     return siteReply(v.id,false,null,"Wallet blocked: this name is not VERIFIED. Connect from a VERIFIED KAT site only.");
+  if(v.method==="getLiveData"){
+    /* Read-only live gateway data for sandboxed sites: shell fetches, site
+       CSP stays connect-src 'none'. Allowlisted endpoints only, no keys. */
+    try{
+      const[s1,s2,rr,ll]=await Promise.all([
+        fetchJSON(GATEWAYS[0].base+"/status",8000),fetchJSON(GATEWAYS[1].base+"/status",8000),
+        fetchJSON(GATEWAYS[1].base+"/katrunes?limit=50&offset=0",8000),
+        fetchJSON(GATEWAYS[0].base+"/markets/listings",8000)]);
+      if((s1.genesisHash&&s1.genesisHash!==GENESIS)||(s2.genesisHash&&s2.genesisHash!==GENESIS))
+        return siteReply(v.id,false,null,"Gateway genesis mismatch — live data withheld.");
+      return siteReply(v.id,true,{live:true,height:s2.height,peers:s1.peers,lag:s2.indexerLag,
+        runes:(rr.runes||[]).slice(0,50).map(r=>({name:r.name,id:r.id,supply:r.supply})),
+        listings:(ll.listings||[]).slice(0,50).map(l=>({asset:l.assetId||l.id,type:l.assetType||"inscription",seller:l.sellerAddress||"",priceSat:l.priceSat})),
+        listingCount:ll.listingCount!=null?ll.listingCount:(ll.listings||[]).length,
+        inscriptions:s2.inscriptions,runesTotal:s2.runes,trades:ll.tradeCount||0});
+    }catch(err){return siteReply(v.id,false,null,"Live gateway data unavailable right now.")}
+  }
   if(v.method==="disconnect"){siteConnected=null;return siteReply(v.id,true,true)}
   if(v.method==="getAccounts")
     return siteReply(v.id,true,siteConnected&&siteConnected.site===current?[siteConnected.address]:[]);
@@ -1206,6 +1247,14 @@ window.addEventListener("message",async e=>{
   /* requestAccounts: user chooses Web Wallet or Extension Wallet */
   if(siteConnected&&siteConnected.site===current&&siteWalletAddress(siteConnected.which))
     return siteReply(v.id,true,[siteConnected.address]);
+  if(v.params.preferredWallet){ /* site already asked: go straight there */
+    const which=v.params.preferredWallet;
+    if(finishSiteConnect(v.id,which))return;
+    sitePending={id:v.id,which,site:current};
+    openWalletPanel(which);
+    banner("Unlock/create your "+(which==="ext"?"Extension Wallet":"Web Wallet")+" — "+current+" connects automatically once unlocked. Session stays connected while this page/wallet stays open; closing either ends it. Do not enter your seed on the site.");
+    return;
+  }
   $("connectTitle").textContent="Connect wallet to "+current+"?";
   $("connectModal").style.display="flex";
   const choose=which=>{ $("connectModal").style.display="none";
@@ -1221,7 +1270,7 @@ window.addEventListener("message",async e=>{
 });
 /* when a wallet unlocks, complete a pending site connect */
 setInterval(()=>{
-  if(!sitePending||sitePending.site!==current)return;
+  if(document.hidden||!sitePending||sitePending.site!==current)return;
   if(finishSiteConnect(sitePending.id,sitePending.which))sitePending=null;
 },800);
 function extCardEl(entry){
@@ -2116,7 +2165,7 @@ $("biUnlockGo").onclick=async()=>{
     $("biPwUnlock").value="";await biOpenMain();
   }catch(e){banner("Unlock failed — wrong password.",true)}
 };
-$("biLockBtn").onclick=()=>{biWallet=null;biDatas=[];biShow("biHome");biRefreshHome();
+$("biLockBtn").onclick=()=>{biWallet=null;if(siteConnected&&siteConnected.which==="web")siteConnected=null;sitePending=null;biDatas=[];biShow("biHome");biRefreshHome();
   banner("Built-in wallet locked.")};
 $("biRefresh").onclick=()=>kwRefresh();
 $("kwRescan").onclick=()=>{try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}kwScan(true)};
@@ -2448,7 +2497,7 @@ async function nodeApply(cfg){
 if(KATI_DESKTOP_RUNTIME){
 $("nodeSettingsBtn").onclick=()=>{$("nodePanel").style.display="block";nodeRefresh();
   clearInterval(nodePoll);nodePoll=setInterval(()=>{
-    if($("nodePanel").style.display==="block")nodeRefresh();},5000);};
+    if(!document.hidden&&$("nodePanel").style.display==="block")nodeRefresh();},5000);};
 $("nodeClose").onclick=()=>{$("nodePanel").style.display="none";clearInterval(nodePoll);};
 $("nodeToggle").onchange=e=>{
   if(e.target.checked&&!nodeConsentAccepted){

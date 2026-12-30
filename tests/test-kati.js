@@ -527,6 +527,10 @@ eq(validateSiteMessage({katinetSite:1,nonce:"bad",id:"a",method:"requestAccounts
 eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"stealSeed"},"n1").ok,false);
 eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestSign",params:{to:"bc1x",amount:"1"}},"n1").ok,false);
 eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestSign",params:{to:"tkat1abc",amount:"1.5"}},"n1").ok,true);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestAccounts",params:{preferredWallet:"web"}},"n1").ok,true);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestAccounts",params:{preferredWallet:"evil"}},"n1").ok,false);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"getLiveData",params:{kind:"katex"}},"n1").ok,true);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"getLiveData",params:{kind:"../admin"}},"n1").ok,false);
 { const doc=siteDoc("<html><head><title>x</title></head><body>hi</body></html>","nonce123");
   assert.ok(doc.includes("window.katordinals"),"provider injected"); n++;
   assert.ok(doc.includes("isKatordinalsWallet:true"),"provider flag"); n++;
