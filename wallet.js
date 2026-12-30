@@ -509,7 +509,7 @@ function base58checkEncode(payload) {
 
 /* address -> scriptPubKey, and script classification */
 function addressToScript(addr) {
-  if (/^(bc|tb|bcrt|kat)1/i.test(addr)) {
+  if (/^(bc|tb|bcrt|kat|tkat)1/i.test(addr)) {
     const { version, program } = segwitAddressDecode(addr);
     const op = version === 0 ? 0x00 : 0x50 + version;
     return concatBytes(new Uint8Array([op, program.length]), program);
@@ -1127,35 +1127,48 @@ class Wallet {
     this.master = HDNode.fromSeed(seed);
   }
   static create(opts = {}) { return new Wallet({ mnemonic: generateMnemonic(), ...opts }); }
-  accountNode(purpose) { // m/purpose'/coin'/0'
-    const key = 'acct' + purpose;
+  accountNode(purpose, account = 0, coinType = this.coinType) { // m/purpose'/coin'/account'
+    const key = `acct${purpose}/${coinType}/${account}`;
     if (!this._cache.has(key))
-      this._cache.set(key, this.master.derivePath(`m/${purpose}'/${this.coinType}'/0'`));
+      this._cache.set(key, this.master.derivePath(`m/${purpose}'/${coinType}'/${account}'`));
     return this._cache.get(key);
   }
-  nodeAt(purpose, change, index) {
-    const key = `${purpose}/${change}/${index}`;
+  nodeAt(purpose, change, index, account = 0, coinType = this.coinType) {
+    const key = `${purpose}/${coinType}/${account}/${change}/${index}`;
     if (!this._cache.has(key))
-      this._cache.set(key, this.accountNode(purpose).deriveChild(change).deriveChild(index));
+      this._cache.set(key, this.accountNode(purpose, account, coinType)
+        .deriveChild(change).deriveChild(index));
     return this._cache.get(key);
   }
-  /* address book entry: {address, type:'p2wpkh'|'p2tr', purpose, change, index, path, node} */
-  addressEntry(type, change = 0, index = 0) {
-    const purpose = type === 'p2tr' ? 86 : 84;
+  /* Derive the node for an explicit standard path m/purpose'/coin'/account'/change/index.
+   * Used to sign UTXOs found by the import scan on non-canonical paths. */
+  nodeForPath(path) {
+    const m = /^m\/(\d+)'\/(\d+)'\/(\d+)'\/([01])\/(\d+)$/.exec(String(path || ''));
+    if (!m) return null;
+    return this.nodeAt(Number(m[1]), Number(m[4]), Number(m[5]), Number(m[3]), Number(m[2]));
+  }
+  /* address book entry: {address, type, purpose, coinType, account, change, index, path, node}
+   * opts: {account, coinType, purpose} — defaults are canonical for the network
+   * (testnet coin 1', BIP84 P2WPKH / BIP86 Taproot, account 0'). Non-default
+   * opts exist ONLY for the read-only import scan of other KAT surfaces. */
+  addressEntry(type, change = 0, index = 0, opts = {}) {
+    const purpose = opts.purpose !== undefined ? opts.purpose : (type === 'p2tr' ? 86 : 84);
+    const coinType = opts.coinType !== undefined ? opts.coinType : this.coinType;
+    const account = opts.account !== undefined ? opts.account : 0;
     if (this.singleNode) {
       const node = this.singleNode;
       return {
         address: type === 'p2tr' ? p2trAddress(node, this.hrp) : p2wpkhAddress(node, this.hrp),
-        type, purpose, change: 0, index: 0,
+        type, purpose, coinType, account: 0, change: 0, index: 0,
         path: 'imported private key',
         node,
       };
     }
-    const node = this.nodeAt(purpose, change, index);
+    const node = this.nodeAt(purpose, change, index, account, coinType);
     return {
       address: type === 'p2tr' ? p2trAddress(node, this.hrp) : p2wpkhAddress(node, this.hrp),
-      type, purpose, change, index,
-      path: `m/${purpose}'/${this.coinType}'/0'/${change}/${index}`,
+      type, purpose, coinType, account, change, index,
+      path: `m/${purpose}'/${coinType}'/${account}'/${change}/${index}`,
       node,
     };
   }
@@ -1164,17 +1177,35 @@ class Wallet {
     for (let i = 0; i < count; i++) out.push(this.addressEntry('p2wpkh', 0, i), this.addressEntry('p2tr', 0, i));
     return out;
   }
-  /* Find our key for a scriptPubKey by scanning derived addresses. */
-  keyForScript(script, scanCount = 20) {
+  /* Find our key for a scriptPubKey. Explicit utxo.path (from the import
+   * scan) derives directly; otherwise canonical first, then the legacy
+   * coin types other KAT surfaces used (3001' on testnet, placeholder
+   * 314', BTC 0'), accounts 0-2. Bounded so a foreign UTXO fails closed. */
+  keyForScript(script, scanCount = 20, path = null) {
     const type = scriptType(script);
     if (type !== 'p2wpkh' && type !== 'p2tr') return null;
     if (this.singleNode)
       return eqBytes(addressToScript(this.addressEntry(type).address), script)
         ? this.singleNode : null;
-    for (const change of [0, 1]) {
-      for (let i = 0; i < scanCount; i++) {
-        const e = this.addressEntry(type, change, i);
-        if (eqBytes(addressToScript(e.address), script)) return e.node;
+    if (path) {
+      const node = this.nodeForPath(path);
+      if (node) {
+        const addr = type === 'p2tr' ? p2trAddress(node, this.hrp) : p2wpkhAddress(node, this.hrp);
+        if (eqBytes(addressToScript(addr), script)) return node;
+      }
+      return null; // a claimed path that does not match is never guessed around
+    }
+    const coinTypes = [...new Set([this.coinType, 3001, 314, 0, 1])];
+    for (const coinType of coinTypes) {
+      const accounts = coinType === this.coinType ? [0, 1, 2, 3, 4] : [0, 1, 2];
+      for (const account of accounts) {
+        for (const change of [0, 1]) {
+          const limit = (coinType === this.coinType && account === 0) ? scanCount : Math.min(scanCount, 5);
+          for (let i = 0; i < limit; i++) {
+            const e = this.addressEntry(type, change, i, { account, coinType });
+            if (eqBytes(addressToScript(e.address), script)) return e.node;
+          }
+        }
       }
     }
     return null;
@@ -1190,7 +1221,7 @@ class Wallet {
     const inputs = sel.selected.map(u => {
       const script = u.script ? (typeof u.script === 'string' ? hexToBytes(u.script) : u.script)
         : addressToScript(u.address);
-      const node = this.keyForScript(script);
+      const node = this.keyForScript(script, 20, u.path || null);
       if (!node) throw new Error('UTXO ' + u.txid + ':' + u.vout + ' is not ours (no derived key matches)');
       return { txid: u.txid, vout: u.vout, value: u.value, script, node,
         internalKey: scriptType(script) === 'p2tr' ? taprootOutputKey(node.pubPoint).internalX : null };
@@ -1208,6 +1239,71 @@ class Wallet {
     return { ...fin, fee: sel.fee, change: sel.change, changeAddress,
       selected: sel.selected, protectedExcluded: sel.protectedExcluded, psbtBase64 };
   }
+}
+
+/* ================= import scan plan (read-only) =================
+ * An imported seed may hold testnet funds on a path this wallet does not
+ * use by default: another account, a higher address index (gap), the
+ * mainnet coin type 3001' used on testnet by older KAT surfaces, the
+ * stale placeholder 314', BTC coin 0', or BIP44/49 purposes. The scan
+ * checks balances read-only, in tiers, and reports the exact path where
+ * funds were found. Canonical stays testnet coin 1' BIP84/86 — legacy
+ * paths are discovery only, never new receive addresses.
+ * Tier A: canonical accounts 0-4, gap index 0-19 on account 0.
+ * Tier B: legacy coin types 3001'/314'/0', BIP84/86, accounts 0-2.
+ * Tier C: BIP44/49 purposes (bech32 encoding of those keys), coin 1'/3001'.
+ * A BIP39 passphrase changes the seed itself: no path scan can find
+ * passphrase funds without the passphrase, so import asks for it. */
+function derivationScanPlan() {
+  const out = [], seen = new Set();
+  const add = (tier, purpose, coinType, account, change, index) => {
+    const type = purpose === 86 || (purpose === 44 && change === 2) ? 'p2tr' : 'p2wpkh';
+    const ch = change === 2 ? 0 : change;
+    const path = `m/${purpose}'/${coinType}'/${account}'/${ch}/${index}`;
+    const key = type + '|' + path;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ tier, purpose, coinType, account, change: ch, index, type, path,
+      canonical: coinType === 1 && (purpose === 84 || purpose === 86) });
+  };
+  // Tier A — canonical testnet
+  for (const purpose of [84, 86])
+    for (const change of [0, 1])
+      for (let i = 0; i < 20; i++) add('A', purpose, 1, 0, change, i);
+  for (let account = 1; account <= 4; account++)
+    for (const purpose of [84, 86]) {
+      for (let i = 0; i < 5; i++) add('A', purpose, 1, account, 0, i);
+      add('A', purpose, 1, account, 1, 0);
+    }
+  // Tier B — legacy coin types on testnet HRP
+  for (const coinType of [3001, 314, 0])
+    for (let account = 0; account <= 2; account++)
+      for (const purpose of [84, 86]) {
+        for (let i = 0; i < 5; i++) add('B', purpose, coinType, account, 0, i);
+        add('B', purpose, coinType, account, 1, 0);
+      }
+  // Tier C — legacy purposes: 44'/49' payment keys, 44' Taproot keys
+  for (const coinType of [1, 3001])
+    for (let account = 0; account <= 2; account++) {
+      for (const purpose of [44, 49]) {
+        for (let i = 0; i < 5; i++) add('C', purpose, coinType, account, 0, i);
+        add('C', purpose, coinType, account, 1, 0);
+      }
+      for (let i = 0; i < 5; i++) add('C', 44, coinType, account, 2, i); // p2tr, change 0
+    }
+  return out;
+}
+function scanPathLabel(d) {
+  const bits = [];
+  if (d.coinType === 3001) bits.push("mainnet coin type 3001' used on testnet");
+  else if (d.coinType === 314) bits.push("stale placeholder coin type 314'");
+  else if (d.coinType === 0) bits.push("Bitcoin coin type 0'");
+  else bits.push("testnet coin type 1'");
+  bits.push(d.purpose === 84 ? 'BIP84' : d.purpose === 86 ? 'BIP86 Taproot'
+    : 'BIP' + d.purpose + ' purpose');
+  bits.push('account ' + d.account + "'", d.change ? 'change branch' : 'receive branch',
+    'index ' + d.index);
+  return bits.join(' · ');
 }
 
 /* ================= vault (SubtleCrypto AES-GCM + PBKDF2) =================
@@ -1770,7 +1866,7 @@ Wallet.prototype.buildOutputsTx = function ({ utxos, outputs, feeRateSatVb = 1,
   const inputs = sel.selected.map(u => {
     const script = u.script ? (typeof u.script === 'string' ? hexToBytes(u.script) : u.script)
       : addressToScript(u.address);
-    const node = this.keyForScript(script);
+    const node = this.keyForScript(script, 20, u.path || null);
     if (!node) throw new Error('UTXO ' + u.txid + ':' + u.vout + ' is not ours (no derived key matches)');
     return { txid: u.txid, vout: u.vout, value: u.value, script, node,
       internalKey: scriptType(script) === 'p2tr' ? taprootOutputKey(node.pubPoint).internalX : null };
@@ -2205,6 +2301,7 @@ const KatWallet = {
   signPsbt, finalizePsbt, selectCoins, isProtected, estimateVsize,
   // wallet + vault
   Wallet, NETWORKS, VAULT_ITERATIONS, vaultEncrypt, vaultDecrypt,
+  derivationScanPlan, scanPathLabel,
   // step 5: inscriptions + runes
   pushData, inscriptionScript, tapLeafHash, taprootScriptPathCommit,
   sighashBip341ScriptPath, inscriptionPlan, buildRevealTx,

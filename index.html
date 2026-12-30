@@ -157,6 +157,8 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
  <div id="biImport" style="display:none" class="kwSheet">
   <h4>Import wallet</h4>
   <textarea id="biImportWords" rows="3" class="kwField" placeholder="12 or 24 words, space separated" autocomplete="off"></textarea>
+  <input type="password" id="biImportPass" class="kwField" placeholder="BIP39 passphrase (only if the old wallet used one)" autocomplete="off">
+  <p><small>Optional passphrase: if the wallet you are importing from used one, the same words without it open a different, empty wallet. Leave blank if you never set one. After import, KATINET scans standard + legacy KAT derivation paths read-only and shows where funds were found.</small></p>
   <button class="kwBig" id="biImportGo">Import</button>
  </div>
  <div id="biPassword" style="display:none" class="kwSheet">
@@ -186,6 +188,7 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
     <div><button disabled title="Buy is not live — testnet KAT has no price">+</button><span>Buy</span></div>
    </div>
    <p><small>Swap/Buy not live — testnet KAT has no price, so no fake USD value is shown. <span id="biProtected"></span></small></p>
+   <div id="kwScanBox"></div>
    <div id="kwAssets"></div>
   </div>
   <div id="kwViewAccounts" style="display:none" class="kwSheet">
@@ -243,6 +246,8 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
    <button class="kwGhost" id="kwRenameBtn">Rename account</button>
    <p class="kwWarn"><b>Backup warning:</b> your written recovery words are the only backup. This browser vault can be wiped by clearing site data. Never type your words into any website, and KATINET will never ask for them after setup.</p>
    <button class="kwGhost" id="biRefresh">Refresh balances</button>
+   <button class="kwGhost" id="kwRescan">Rescan all derivation paths (imported funds)</button>
+   <p><small>Scan is read-only: canonical testnet coin 1' BIP84/86 accounts 0–4 with address gap, then legacy coin types 3001'/314'/0' and BIP44/49 purposes. Found paths are shown on the Wallet tab and included in balance/send. A BIP39 passphrase cannot be scanned for — re-import with it if the old wallet used one.</small></p>
    <button class="kwBig" id="biLockBtn">Lock wallet</button>
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
@@ -461,13 +466,34 @@ function qrMatrix(text){
   return{version:ver,size,modules:mod};
 }
 function assetSummary(datas){ /* gateway /address payloads -> counts, honest nulls */
-  let spend=0,prot=0,runes=0,insc=0,found=false;
-  for(const d of datas||[]){if(!d)continue;
+  let spend=0,bal=0,prot=0,runes=0,insc=0,found=false,balFound=false;
+  for(const d of datas||[]){if(!d||d.__404)continue;
     if(typeof d.spendableSat==="number"){spend+=d.spendableSat;found=true}
+    if(typeof d.balanceSat==="number"){bal+=d.balanceSat;balFound=true}
     prot+=d.protectedUtxoCount||0;
     runes+=(d.runeBalances||[]).length;
     insc+=typeof d.inscriptionCount==="number"?d.inscriptionCount:(d.inscriptions||[]).length;}
-  return{spendableSat:found?spend:null,protectedCount:prot,runeCount:runes,inscriptionCount:insc};
+  return{spendableSat:found?spend:null,balanceSat:balFound?bal:null,
+    protectedSat:(found&&balFound)?Math.max(0,bal-spend):null,
+    protectedCount:prot,runeCount:runes,inscriptionCount:insc};
+}
+function addressHasFunds(d){ /* any balance/activity/assets at all, protected included */
+  if(!d||d.__404)return false;
+  return (d.balanceSat||0)>0||(d.spendableSat||0)>0||(d.utxoCount||0)>0||
+    (d.activity||[]).length>0||(d.inscriptionCount||0)>0||(d.runeBalances||[]).length>0;
+}
+function summarizeScan(results){ /* [{entry,data,error}] -> found paths + honest completeness */
+  const found=[],seen=new Set();let errors=0,spendableSat=0,balanceSat=0;
+  for(const r of results||[]){
+    if(r.error){errors++;continue}
+    if(!addressHasFunds(r.data))continue;
+    if(seen.has(r.entry.address))continue;seen.add(r.entry.address);
+    found.push({address:r.entry.address,path:r.entry.path,type:r.entry.type,
+      spendableSat:r.data.spendableSat||0,balanceSat:r.data.balanceSat||0,
+      protectedCount:r.data.protectedUtxoCount||0});
+    spendableSat+=r.data.spendableSat||0;balanceSat+=r.data.balanceSat||0;
+  }
+  return{found,errors,complete:errors===0,spendableSat,balanceSat};
 }
 function mergeActivity(datas){ const by={};
   for(const d of datas||[])for(const a of (d&&d.activity)||[]){
@@ -477,7 +503,7 @@ function mergeActivity(datas){ const by={};
   return Object.values(by).sort((x,y)=>(y.height??1e18)-(x.height??1e18)); }
 
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan};
 }
 
 /* ---- browser shell ---- */
@@ -653,12 +679,26 @@ window.addEventListener("katordinals#initialized",refreshWallet);
 
 /* ---- built-in web wallet (testnet, encrypted local vault) ---- */
 const BI_KEY="kati.builtInVault.v1";
-let biWallet=null, biPendingMnemonic=null, biConfirmPos=[], biFeeRate=1, biDatas=[];
+let biWallet=null, biPendingMnemonic=null, biPendingPassphrase="", biConfirmPos=[], biFeeRate=1, biDatas=[];
+let biScan={found:[],complete:false,running:false,scanned:0,total:0,errors:0,deep:false};
+const BI_SCAN_KEY="kati.scan.v1";
 const kwAccounts=()=>store.get("kati.accounts",[{name:"Account 1",index:0}]);
 const kwActive=()=>{const a=kwAccounts(),i=store.get("kati.activeAccount",0);
   return a[Math.min(i,a.length-1)]||a[0]};
-const kwAddrs=()=>{const i=kwActive().index;
-  return[biWallet.addressEntry("p2wpkh",0,i),biWallet.addressEntry("p2tr",0,i)]};
+const kwAddrs=()=>{const a=kwActive().index; /* index = BIP account' (0 = canonical first account) */
+  return[biWallet.addressEntry("p2wpkh",0,0,{account:a}),
+         biWallet.addressEntry("p2tr",0,0,{account:a})]};
+const kwFingerprint=()=>biWallet?biWallet.addressEntry("p2wpkh",0,0).address:"";
+function kwScanCache(){const c=store.get(BI_SCAN_KEY,null);
+  return(c&&c.fp===kwFingerprint())?c:null}
+function kwFoundEntries(){ /* cached scan hits, re-derived locally (paths only stored) */
+  const c=kwScanCache();if(!c||!biWallet)return[];
+  return(c.found||[]).map(f=>{const d=KatWallet.derivationScanPlan()
+    .find(x=>x.path===f.path&&x.type===f.type);
+    return d?{...biWallet.addressEntry(d.type,d.change,d.index,
+      {account:d.account,coinType:d.coinType,purpose:d.purpose}),...f}:null})
+    .filter(e=>e&&e.address===f.address);
+}
 function biShow(id){["biHome","biCreate","biImport","biPassword","biUnlock","biMain"]
   .forEach(x=>$(x).style.display=x===id?"block":"none")}
 function kwView(id){["kwViewHome","kwViewAccounts","kwViewReceive","kwViewSend",
@@ -673,8 +713,104 @@ function biRefreshHome(){
     :biHasVault()?"Built-in wallet found on this device. Unlock with your password."
     :"No built-in wallet yet. Create or import — testnet only, no real funds.";
 }
-async function biFetchAddress(addr){
-  return fetchJSON(GATEWAYS[0].base+"/address/"+encodeURIComponent(addr),8000);
+async function biFetchAddress(addr,crossCheck){
+  /* Balance source: gateway1 serves /address and allowlists this origin.
+   * RAK gateway2/3 (v2.1) have no /address route yet and no CORS for
+   * github.io until the v2.4 install, so they 404/block — treated as
+   * "no answer", never as zero. If 2+ gateways ever answer and disagree,
+   * that is a conflict: balance unknown, sends fail closed. */
+  const tries=crossCheck?GATEWAYS:[GATEWAYS[0],GATEWAYS[1],GATEWAYS[2]];
+  const answers=[];
+  for(const g of tries){
+    try{const d=await fetchJSON(g.base+"/address/"+encodeURIComponent(addr),8000);
+      if(d&&!d.__404&&typeof d.spendableSat==="number")
+        answers.push({gw:g.id,data:d});
+      if(!crossCheck&&answers.length)break;
+    }catch(e){/* unreachable/CORS: no answer from this gateway */}
+  }
+  if(!answers.length)throw new Error("no gateway answered /address");
+  const first=answers[0].data;
+  const conflict=answers.some(a=>a.data.spendableSat!==first.spendableSat||
+    (a.data.balanceSat??a.data.spendableSat)!==(first.balanceSat??first.spendableSat));
+  return{...first,_gateway:answers[0].gw,_sources:answers.length,_conflict:conflict};
+}
+function kwRenderScan(sum){
+  const box=$("kwScanBox");if(!box)return;box.innerHTML="";
+  const note=document.createElement("p");
+  if(biScan.running){
+    note.innerHTML="<small>Scanning derivation paths read-only… "+biScan.scanned+"/"+biScan.total+
+      " addresses checked"+(biScan.errors?" · "+biScan.errors+" gateway errors so far":"")+"</small>";
+    box.appendChild(note);return;
+  }
+  const found=kwFoundEntries();
+  const canonical=new Set(kwAddrs().map(e=>e.address));
+  const extra=found.filter(e=>!canonical.has(e.address));
+  if(extra.length){
+    const h=document.createElement("p");
+    h.innerHTML="<small><b>Imported funds found on "+extra.length+" non-default path(s)</b> — included in the balance above:</small>";
+    box.appendChild(h);
+    for(const e of extra){
+      const row=document.createElement("div");row.className="kwCard";
+      const m=document.createElement("span");
+      const b=document.createElement("b");b.textContent=e.path;
+      const sm=document.createElement("small");
+      const d=KatWallet.derivationScanPlan().find(x=>x.path===e.path&&x.type===e.type);
+      sm.textContent=(d?KatWallet.scanPathLabel(d):"")+" · "+e.address.slice(0,12)+"…";
+      m.append(b,document.createElement("br"),sm);
+      const r=document.createElement("span");r.className="r";
+      r.innerHTML="<b>"+fmtKat(e.spendableSat)+"</b><br><small>spendable KAT"+
+        ((e.balanceSat||0)>(e.spendableSat||0)?" · "+fmtKat(e.balanceSat)+" total":"")+"</small>";
+      row.append(m,r);box.appendChild(row);
+    }
+  }
+  const c=kwScanCache();
+  if(c&&!c.complete){
+    note.innerHTML="<small>Path scan incomplete ("+(c.errors||0)+" gateway errors) — a zero balance is NOT proven. "+
+      "Use Settings → Rescan when gateways answer.</small>";box.appendChild(note);
+  }else if(c&&c.complete&&sum&&sum.spendableSat===0&&!(sum.balanceSat>0)){
+    note.innerHTML="<small>Full path scan found no testnet funds for these words "+
+      "(canonical + legacy coin types/purposes, accounts 0–4). If the old wallet used a BIP39 passphrase, "+
+      "re-import with it; also check the old wallet was KAT testnet, not mainnet/regtest.</small>";
+    box.appendChild(note);
+  }
+}
+async function kwScan(deep){
+  if(!biWallet||biScan.running)return;
+  const plan=KatWallet.derivationScanPlan();
+  const tiers=deep?["A","B","C"]:["A"];
+  biScan={found:[],complete:false,running:true,scanned:0,total:0,errors:0,deep:!!deep};
+  const results=[];
+  const runTier=async(tier)=>{
+    const items=plan.filter(d=>d.tier===tier)
+      .map(d=>biWallet.addressEntry(d.type,d.change,d.index,
+        {account:d.account,coinType:d.coinType,purpose:d.purpose}));
+    biScan.total+=items.length;kwRenderScan(null);
+    let i=0;
+    const worker=async()=>{while(i<items.length){const e=items[i++];
+      try{const data=await biFetchAddress(e.address);
+        results.push({entry:e,data});
+      }catch(err){
+        if(String(err.message||err).includes("429")){
+          await new Promise(r=>setTimeout(r,2500));
+          try{results.push({entry:e,data:await biFetchAddress(e.address)});}
+          catch(e2){results.push({entry:e,error:String(e2.message||e2)});biScan.errors++}
+        }else{results.push({entry:e,error:String(err.message||err)});biScan.errors++}
+      }
+      biScan.scanned++;if(biScan.scanned%10===0)kwRenderScan(null);
+    }};
+    await Promise.all([worker(),worker(),worker()]);
+  };
+  try{
+    await runTier("A");
+    let sum=summarizeScan(results);
+    if(deep||!(sum.balanceSat>0)){await runTier("B");await runTier("C");sum=summarizeScan(results)}
+    biScan={...biScan,running:false,found:sum.found,complete:sum.complete,errors:sum.errors};
+    store.set(BI_SCAN_KEY,{fp:kwFingerprint(),found:sum.found,complete:sum.complete,
+      errors:sum.errors,at:Date.now()});
+    if(sum.found.length)banner("Scan found funds on "+sum.found.length+" path(s): "+
+      sum.found.map(f=>f.path).join(", ")+" — included in balance.");
+  }catch(e){biScan.running=false;banner("Path scan failed: "+e.message,true)}
+  kwRefresh(true);
 }
 function kwAssetCard(ico,title,sub,right,rightSub){
   const d=document.createElement("div");d.className="kwCard";
@@ -686,24 +822,36 @@ function kwAssetCard(ico,title,sub,right,rightSub){
   const rs=document.createElement("small");rs.textContent=rightSub||"";r.append(rb,document.createElement("br"),rs);
   d.append(i,m,r);return d;
 }
-async function kwRefresh(){
+async function kwRefresh(afterScan){
   if(!biWallet)return;
   const acct=kwActive(),[pay,tr]=kwAddrs();
+  const found=kwFoundEntries();
+  const entries=[];const seenAddr=new Set();
+  for(const e of[pay,tr,...found])if(!seenAddr.has(e.address)){seenAddr.add(e.address);entries.push(e)}
   $("kwAcctName").textContent=acct.name;
   $("kwAcctAddr").textContent=pay.address.slice(0,10)+"…"+pay.address.slice(-6);
   $("biAddr").textContent=pay.address;$("biAddrTr").textContent=tr.address;
   $("biBalance").textContent="…";$("kwKatoshi").textContent="checking gateways…";
-  let datas=[];
-  try{datas=await Promise.all([biFetchAddress(pay.address),biFetchAddress(tr.address)])}
-  catch(e){datas=[]}
-  biDatas=datas;
-  const sum=assetSummary(datas);
+  let datas=[],fetchFailed=false,conflict=false,sources=0;
+  datas=await Promise.all(entries.map(async(e,ei)=>{
+    try{const d=await biFetchAddress(e.address,ei<2);
+      sources=Math.max(sources,d._sources||1);if(d._conflict)conflict=true;return d;
+    }catch(err){fetchFailed=true;return null}
+  }));
+  if(conflict||fetchFailed)datas=datas.map(d=>d); /* partial data kept for activity, balance gated below */
+  biDatas=datas.filter(Boolean);
+  const sum=assetSummary(conflict||fetchFailed?[]:datas);
+  if(!afterScan&&!kwScanCache()&&!biScan.running)setTimeout(()=>kwScan(false),50);
   $("biBalance").textContent=fmtKat(sum.spendableSat);
   $("kwSendBal").textContent=fmtKat(sum.spendableSat);
-  $("kwKatoshi").textContent=sum.spendableSat==null?"gateway unreachable — balance unknown, never guessed"
-    :fmtKatoshi(sum.spendableSat)+" · testnet, no USD price";
+  $("kwKatoshi").textContent=conflict?"gateways disagree on balance — unknown, sends blocked"
+    :sum.spendableSat==null?"gateway unreachable — balance unknown, never guessed"
+    :fmtKatoshi(sum.spendableSat)+" spendable"+
+      (sum.balanceSat>sum.spendableSat?" · "+fmtKat(sum.balanceSat)+" KAT total incl. protected":"")+
+      " · testnet, no USD price"+(sources<2?" · single-gateway balance (RAK /address pending)":"");
   $("biProtected").textContent=sum.protectedCount
-    ?sum.protectedCount+" protected UTXO(s) never spent as plain KAT.":"";
+    ?sum.protectedCount+" protected UTXO(s) ("+fmtKat(sum.protectedSat)+" KAT) never spent as plain KAT.":"";
+  kwRenderScan(sum);
   const box=$("kwAssets");box.innerHTML="";
   box.append(
     kwAssetCard("K","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
@@ -713,7 +861,7 @@ async function kwRefresh(){
     kwAssetCard("▦","KATLAS","Plots owned","…","checking"),
     kwAssetCard("@","Domains","KAT names owned","…","checking"));
   /* KATLAS + Domains ownership: best-effort indexer reads, honest unknown */
-  const mine=new Set([pay.address,tr.address]);
+  const mine=new Set(entries.map(e=>e.address));
   try{const d=await fetchJSON(GATEWAYS[1].base+"/katlas",8000);
     const n=(d.plots||[]).filter(p=>mine.has(p.owner)).length;
     box.children[3].querySelector(".r b").textContent=String(n);
@@ -834,17 +982,22 @@ $("biImportGo").onclick=()=>{
   const v=KatWallet.validateMnemonic(m);
   if(!v.valid)return banner("Import failed: "+v.error,true);
   if(![12,24].includes(m.split(" ").length))return banner("Import needs 12 or 24 words.",true);
-  biPendingMnemonic=m;$("biImportWords").value="";biShow("biPassword");
+  biPendingMnemonic=m;biPendingPassphrase=$("biImportPass").value;
+  $("biImportWords").value="";$("biImportPass").value="";biShow("biPassword");
 };
 $("biPwGo").onclick=async()=>{
   const p1=$("biPw1").value,p2=$("biPw2").value;
   if(p1.length<8)return banner("Password needs 8+ characters.",true);
   if(p1!==p2)return banner("Passwords don't match.",true);
   try{
-    const vault=await KatWallet.vaultEncrypt(biPendingMnemonic,p1);
+    /* vault payload: mnemonic + optional BIP39 passphrase, ciphertext only */
+    const vault=await KatWallet.vaultEncrypt(
+      JSON.stringify({m:biPendingMnemonic,p:biPendingPassphrase||""}),p1);
     localStorage.setItem(BI_KEY,JSON.stringify(vault));
-    biWallet=new KatWallet.Wallet({mnemonic:biPendingMnemonic,network:"katTest"});
-    biPendingMnemonic=null;$("biPw1").value=$("biPw2").value="";
+    biWallet=new KatWallet.Wallet({mnemonic:biPendingMnemonic,network:"katTest",
+      passphrase:biPendingPassphrase||""});
+    biPendingMnemonic=null;biPendingPassphrase="";$("biPw1").value=$("biPw2").value="";
+    try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
     const name=$("biName").value.trim();
     if(name)store.set("kati.accounts",[{name,index:0}]);
     store.set("kati.activeAccount",0);
@@ -856,14 +1009,16 @@ $("biUnlockBtn").onclick=()=>biShow("biUnlock");
 $("biUnlockGo").onclick=async()=>{
   try{
     const vault=JSON.parse(localStorage.getItem(BI_KEY));
-    const m=await KatWallet.vaultDecrypt(vault,$("biPwUnlock").value);
-    biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest"});
+    const raw=await KatWallet.vaultDecrypt(vault,$("biPwUnlock").value);
+    let m=raw,pass="";try{const o=JSON.parse(raw);if(o&&o.m){m=o.m;pass=o.p||""}}catch(e){}
+    biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
     $("biPwUnlock").value="";await biOpenMain();
   }catch(e){banner("Unlock failed — wrong password.",true)}
 };
 $("biLockBtn").onclick=()=>{biWallet=null;biDatas=[];biShow("biHome");biRefreshHome();
   banner("Built-in wallet locked.")};
-$("biRefresh").onclick=kwRefresh;
+$("biRefresh").onclick=()=>kwRefresh();
+$("kwRescan").onclick=()=>{try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}kwScan(true)};
 const kwCopy=t=>{try{navigator.clipboard.writeText(t);banner("Address copied.")}catch(e){}};
 $("biCopy").onclick=()=>kwCopy($("biAddr").textContent);
 $("kwCopyTr").onclick=()=>kwCopy($("biAddrTr").textContent);
@@ -887,7 +1042,7 @@ $("kwAcctBtn").onclick=()=>{
     const row=document.createElement("button");row.className="kwCard";
     const av=document.createElement("span");av.className="kwAva";
     const m=document.createElement("span");
-    const pay=biWallet.addressEntry("p2wpkh",0,a.index).address;
+    const pay=biWallet.addressEntry("p2wpkh",0,0,{account:a.index}).address;
     m.innerHTML="<b></b><small>"+pay.slice(0,10)+"…"+pay.slice(-6)+"</small>";
     m.querySelector("b").textContent=a.name+(i===store.get("kati.activeAccount",0)?" ✓":"");
     row.append(av,m);
@@ -933,11 +1088,20 @@ $("biSendBtn").onclick=async()=>{
     " at "+feeRate+" Katoshi/vB? Protected UTXOs stay untouched. RBF on."))return;
   try{
     $("biSendNote").textContent="Building + signing locally…";
-    const addrs=kwAddrs();let utxos=[];const protectedSet=new Set();
+    const addrs=[];const seenA=new Set();
+    for(const e of[...kwAddrs(),...kwFoundEntries()])
+      if(!seenA.has(e.address)){seenA.add(e.address);addrs.push(e)}
+    let utxos=[];const protectedSet=new Set();
     for(const e of addrs){const d=await biFetchAddress(e.address);
+      if(d._conflict)throw new Error("gateways disagree on balance — send blocked");
+      if((d.protectedUtxoCount||0)>0&&!(d.utxos||[]).some(u=>u.protected||u.spendable===false))
+        throw new Error("protected UTXOs present but unflagged by gateway — send blocked (fail closed)");
       for(const u of (d.utxos||[])){
-        const rec={txid:u.txid,vout:u.vout,value:u.valueSat??u.value,address:e.address,type:e.type};
-        if(u.protected)protectedSet.add(u.txid+":"+u.vout);else utxos.push(rec);
+        const rec={txid:u.txid,vout:u.vout,value:u.valueSat??u.value,
+          address:e.address,type:e.type,path:e.path};
+        const immature=u.coinbase&&(u.confirmations??0)<100;
+        if(u.protected||u.spendable===false||immature)protectedSet.add(u.txid+":"+u.vout);
+        else utxos.push(rec);
       }}
     const built=biWallet.buildSend({utxos,toAddress:to,amountSats:amt,
       feeRateSatVb:feeRate,protectedSet});

@@ -4,7 +4,8 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
+const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
 // parser
@@ -110,9 +111,10 @@ eq(fmtKat(7398769000),"73.98769"); eq(fmtKat(100000000),"1.0"); eq(fmtKat(1),"0.
 eq(fmtKat(null),"unknown"); eq(fmtKatoshi(1234567),"1,234,567 Katoshi");
 eq(parseKatAmount("1.5"),150000000); eq(parseKatAmount("0.00000001"),1);
 eq(parseKatAmount("1.000000001"),null); eq(parseKatAmount("-1"),null); eq(parseKatAmount("1e3"),null);
-eq(assetSummary([{spendableSat:100,protectedUtxoCount:2,runeBalances:[{}],inscriptionCount:3},
- {spendableSat:50,protectedUtxoCount:1,runeBalances:[],inscriptions:[{}]}]),
- {spendableSat:150,protectedCount:3,runeCount:1,inscriptionCount:4});
+eq(assetSummary([{spendableSat:100,balanceSat:130,protectedUtxoCount:2,runeBalances:[{}],inscriptionCount:3},
+ {spendableSat:50,balanceSat:50,protectedUtxoCount:1,runeBalances:[],inscriptions:[{}]}]),
+ {spendableSat:150,balanceSat:180,protectedSat:30,protectedCount:3,runeCount:1,inscriptionCount:4});
+eq(assetSummary([{__404:true}]).spendableSat,null); // RAK no-/address 404 is never zero
 eq(assetSummary([]).spendableSat,null);
 eq(mergeActivity([{activity:[{txid:"a",height:5,deltaSat:-10}]},
  {activity:[{txid:"a",height:5,deltaSat:3},{txid:"b",height:9,deltaSat:7}]}])
@@ -137,4 +139,64 @@ assert.ok(!/Total Balance USD|\$[0-9]/.test(html.split("builtInPanel")[1].split(
 for(const x of ["Desktop Chrome / Edge / Brave only","manifest.json","Developer mode",
  "Load unpacked","Manifest file is missing","kwCopyChrome","kwDetectTick","setInterval(kwDetectTick"])
   {assert.ok(html.includes(x),"missing "+x);n++;}
+// imported-seed funds scan (Ivan 2026-12-29: imported testnet seed showed no funds)
+// canonical vectors from KAT-WALLET-DERIVATION-SPEC (test seed, never fund)
+const TEST_MNEMONIC = "abandon ".repeat(11) + "about";
+const tw = new KatWallet.Wallet({ mnemonic: TEST_MNEMONIC, network: "katTest" });
+eq(tw.addressEntry("p2wpkh").address, "tkat1q6rz28mcfaxtmd6v789l9rrlrusdprr9pzrz4kk");
+eq(tw.addressEntry("p2wpkh").path, "m/84'/1'/0'/0/0");
+eq(tw.addressEntry("p2tr").address, "tkat1p8wpt9v4frpf3tkn0srd97pksgsxc5hs52lafxwru9kgeephvs7rqjluzml");
+eq(tw.addressEntry("p2tr").path, "m/86'/1'/0'/0/0");
+// legacy/other-surface paths derive different addresses on the same seed
+const legacy3001 = tw.addressEntry("p2wpkh", 0, 0, { coinType: 3001 });
+eq(legacy3001.path, "m/84'/3001'/0'/0/0");
+assert.ok(legacy3001.address !== tw.addressEntry("p2wpkh").address); n++;
+assert.ok(tw.addressEntry("p2wpkh", 0, 0, { coinType: 314 }).address !== legacy3001.address); n++;
+assert.ok(tw.addressEntry("p2wpkh", 0, 0, { account: 1 }).address !== tw.addressEntry("p2wpkh").address); n++;
+eq(tw.addressEntry("p2wpkh", 0, 0, { account: 1 }).path, "m/84'/1'/1'/0/0");
+assert.ok(tw.addressEntry("p2wpkh", 0, 5).address !== tw.addressEntry("p2wpkh").address); n++;
+assert.ok(tw.addressEntry("p2wpkh", 1, 0).address !== tw.addressEntry("p2wpkh").address); n++;
+// BIP39 passphrase = different seed entirely (scan cannot find it without the passphrase)
+const tp = new KatWallet.Wallet({ mnemonic: TEST_MNEMONIC, network: "katTest", passphrase: "TREZOR" });
+assert.ok(tp.addressEntry("p2wpkh").address !== tw.addressEntry("p2wpkh").address); n++;
+assert.ok(html.includes("biImportPass") && html.includes("BIP39 passphrase")); n++;
+// scan plan: tiers, coverage, dedup
+const plan = KatWallet.derivationScanPlan();
+eq(plan.filter(x => x.tier === "A").length, 128);
+eq(plan.filter(x => x.tier === "B").length, 108);
+eq(plan.filter(x => x.tier === "C").length, 102);
+eq(new Set(plan.map(x => x.type + "|" + x.path)).size, plan.length);
+for (const path of ["m/84'/1'/0'/0/19", "m/86'/1'/0'/1/19", "m/84'/1'/4'/0/4",
+  "m/86'/3001'/2'/0/4", "m/84'/314'/0'/0/0", "m/86'/0'/0'/0/0",
+  "m/44'/1'/0'/0/0", "m/49'/3001'/2'/1/0"])
+  assert.ok(plan.some(x => x.path === path), "scan missing " + path), n++;
+assert.ok(KatWallet.scanPathLabel(plan.find(x => x.coinType === 3001)).includes("3001")); n++;
+// summarizeScan: found path shown, protected-only funds count, errors = incomplete
+const e1 = { address: "tkat1aaa", path: "m/84'/3001'/0'/0/0", type: "p2wpkh" };
+const e2 = { address: "tkat1bbb", path: "m/86'/1'/0'/0/0", type: "p2tr" };
+const scanSum = summarizeScan([
+  { entry: e1, data: { spendableSat: 500, balanceSat: 700, protectedUtxoCount: 1, utxoCount: 2, activity: [{}] } },
+  { entry: e2, data: { spendableSat: 0, balanceSat: 0, utxoCount: 0, activity: [] } },
+  { entry: e2, error: "HTTP 429" }]);
+eq(scanSum.found.length, 1); eq(scanSum.found[0].path, "m/84'/3001'/0'/0/0");
+eq(scanSum.spendableSat, 500); eq(scanSum.balanceSat, 700);
+eq(scanSum.complete, false); eq(scanSum.errors, 1);
+eq(addressHasFunds({ spendableSat: 0, balanceSat: 900, protectedUtxoCount: 1 }), true);
+eq(addressHasFunds({ __404: true }), false);
+eq(addressHasFunds(null), false);
+// signing a scan-found legacy-path UTXO derives by its exact path
+const dest = tw.addressEntry("p2wpkh", 0, 7).address;
+const built = tw.buildSend({ utxos: [{ txid: "11".repeat(32), vout: 0, value: 100000,
+  address: legacy3001.address, type: "p2wpkh", path: legacy3001.path }],
+  toAddress: dest, amountSats: 50000, feeRateSatVb: 1 });
+assert.ok(built.tx && built.txid); n++;
+assert.throws(() => tw.buildSend({ utxos: [{ txid: "22".repeat(32), vout: 0, value: 100000,
+  address: legacy3001.address, type: "p2wpkh", path: "m/84'/1'/0'/0/0" }],
+  toAddress: dest, amountSats: 50000, feeRateSatVb: 1 }), /not ours/); n++;
+// UI wiring: scan, found-path panel, rescan, single-gateway honesty
+for (const x of ["kwScan", "kwScanBox", "kwRescan", "derivationScanPlan",
+  "single-gateway balance", "gateways disagree", "kati.scan.v1",
+  "Rescan all derivation paths"])
+  { assert.ok(html.includes(x), "missing " + x); n++; }
+assert.ok(!/localStorage.setItem\([^)]*(mnemonic|passphrase)/i.test(html)); n++;
 console.log("KATI tests PASS", n + "/" + n);
