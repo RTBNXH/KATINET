@@ -88,3 +88,5 @@ manifest; **no auto-update, ever**.
   input falls back to internal KAT-name search only.
 
 RTBNXH ecosystem. Build functional technology that lasts.
+
+- 2026-12-29: KATI web wallet rebuilt mobile-style (clean-room): account switcher/name, Spendable KAT + Katoshi (no fake USD), Send (Katoshi/vB fee tiers, RBF + Accelerate) / Receive (QR+copy, payment + Taproot) / Swap+Buy disabled honest, asset cards KAT/KATRUNES/Katordinals/KATLAS/Domains, activity with block times, collectibles, settings lock/backup warning, exact onboarding. Extension install made foolproof: visual steps, inner-folder/manifest warning, copy chrome://extensions, live provider detection, troubleshooting, desktop-only honesty (phones use built-in Web Wallet). Zip manifest/icons verified (MV3 v0.4.0).

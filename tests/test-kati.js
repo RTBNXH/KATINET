@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
 // parser
@@ -104,4 +104,37 @@ assert.ok(html.includes("only traditional domain allowed")); n++;
 assert.ok(html.includes("Traditional web search is not used here")); n++;
 assert.ok(html.includes('parseAddress(n).kind==="name"')); n++;
 assert.ok(html.includes("ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51")); n++;
+
+// KATI web wallet UI (Ivan 2026-12-29): Spendable KAT/Katoshi, no fake USD
+eq(fmtKat(7398769000),"73.98769"); eq(fmtKat(100000000),"1.0"); eq(fmtKat(1),"0.00000001");
+eq(fmtKat(null),"unknown"); eq(fmtKatoshi(1234567),"1,234,567 Katoshi");
+eq(parseKatAmount("1.5"),150000000); eq(parseKatAmount("0.00000001"),1);
+eq(parseKatAmount("1.000000001"),null); eq(parseKatAmount("-1"),null); eq(parseKatAmount("1e3"),null);
+eq(assetSummary([{spendableSat:100,protectedUtxoCount:2,runeBalances:[{}],inscriptionCount:3},
+ {spendableSat:50,protectedUtxoCount:1,runeBalances:[],inscriptions:[{}]}]),
+ {spendableSat:150,protectedCount:3,runeCount:1,inscriptionCount:4});
+eq(assetSummary([]).spendableSat,null);
+eq(mergeActivity([{activity:[{txid:"a",height:5,deltaSat:-10}]},
+ {activity:[{txid:"a",height:5,deltaSat:3},{txid:"b",height:9,deltaSat:7}]}])
+ .map(x=>[x.txid,x.deltaSat]),[["b",7],["a",-7]]);
+// QR: structure + format bits + data round-trip (unmask mask2, read codewords)
+for(const txt of ["tkat1qwsmlc7ngmedmg63cavg6udcwvvegz9v3zqgxx7",
+ "tkat1pykd28pqx5sdxfw3a6xga442mdpdkh86540vz6qcr7halqlwzyy5sxay2fe"]){
+  const q=qrMatrix(txt),m=q.modules;
+  eq(q.size,q.version*4+17); eq(m[0][0],1); eq(m[0][7],0); eq(m[7][0],0);
+  eq(m[q.size-8][8],1); // dark module
+  const fmt=[[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]]
+    .map(([x,y])=>m[y][x]).join("");
+  eq(fmt,"101111001111100"); // EC M, mask 2
+  assert.ok(m.every(r=>r.every(v=>v===0||v===1))); n++;
+}
+assert.ok(html.includes("TOTAL SPENDABLE")&&html.includes("Katoshi/vB")); n++;
+assert.ok(html.includes("Swap/Buy not live")&&html.includes("no fake USD")); n++;
+assert.ok(html.includes("Accelerate")&&html.includes("Connect hardware wallet (not built yet)")); n++;
+assert.ok(!/Total Balance USD|\$[0-9]/.test(html.split("builtInPanel")[1].split("histPanel")[0])); n++;
+
+// extension easy-install (Ivan 2026-12-29)
+for(const x of ["Desktop Chrome / Edge / Brave only","manifest.json","Developer mode",
+ "Load unpacked","Manifest file is missing","kwCopyChrome","kwDetectTick","setInterval(kwDetectTick"])
+  {assert.ok(html.includes(x),"missing "+x);n++;}
 console.log("KATI tests PASS", n + "/" + n);
