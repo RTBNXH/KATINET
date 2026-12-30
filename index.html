@@ -22,7 +22,12 @@ main{padding:16px;max-width:900px;margin:auto}
 .tile b{color:var(--cyan)}.tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
 #site{width:100%;height:calc(100vh - 120px);border:0;background:#fff;display:none}
 #inspect{display:none;background:var(--bar);border-top:1px solid #333;padding:12px 16px;font-size:13px;white-space:pre-wrap;word-break:break-all}
-.panel{display:none}.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
+.panel{display:none}
+#walletPanel{background:var(--bar);border:1px solid #333;border-radius:12px;padding:14px;margin:14px 0}
+#walletPanel ol{margin:8px 0;padding-left:22px}#walletPanel li{margin:5px 0}
+.extIcon{display:inline-flex;width:34px;height:34px;border-radius:9px;background:#000;border:2px solid var(--red);color:var(--cyan);font-weight:900;align-items:center;justify-content:center;vertical-align:middle;margin-right:8px}
+.dl{display:inline-block;background:var(--red);color:#fff;border-radius:8px;padding:10px 14px;text-decoration:none;font-weight:700}
+#walletBtn.on{border-color:var(--green);color:var(--green)}.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
 small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:normal}
 </style></head><body>
 <header>
@@ -31,7 +36,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <input id="addr" placeholder="name.kat  ·  name.nexthustle  ·  or search" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="walletBtn" title="Wallet connect (optional, no seed)">Wallet</button>
+<button id="walletBtn" title="KAT extension wallet (optional, no seed in KATINET)"><span aria-hidden="true">⬢</span> <span id="walletLabel">Get KAT Wallet</span></button>
 <button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
@@ -43,6 +48,26 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 <div class="tiles" id="tiles"></div>
 <p><small id="gwline">Gateways: checking…</small></p>
 <p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p>
+<div class="panel" id="walletPanel">
+<h3><span class="extIcon" aria-hidden="true">K</span>KAT Extension Wallet</h3>
+<p id="walletState">Checking for the KAT extension…</p>
+<p><a class="dl" id="walletDl" href="https://muse.ai/files/858927320645300/1538126651548343/ir13ad0t9e7ekevjp0vanqwt/katordinals-wallet-extension.zip" download>⬇ Download KAT extension wallet (.zip)</a></p>
+<p><small>Testnet / pre-audit — no real funds. Link expires 2027-01-01 UTC, anyone-with-link.
+SHA-256 <code>ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51</code>.
+Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" rel="noopener">github.com/RTBNXH/KATORDINALS-WALLET</a></small></p>
+<ol>
+<li>Download + unzip the file above.</li>
+<li>Chrome: open <code>chrome://extensions</code> · Edge: <code>edge://extensions</code></li>
+<li>Turn on <b>Developer mode</b> (top corner).</li>
+<li>Click <b>Load unpacked</b> and pick the unzipped folder.</li>
+<li>Pin the <b>K</b> icon, open it, create/import wallet <b>inside the extension only</b> — never type a seed into KATINET or any website.</li>
+<li>Come back here and tap <b>Connect KAT Wallet</b>.</li>
+</ol>
+<p><button id="walletConnect">Connect KAT Wallet</button> <button id="walletRecheck">Re-check extension</button></p>
+<p><small>Only the official KAT extension provider is accepted here. Other wallets are ignored.
+Extension-store listing + final icon are future work; load-unpacked is the honest install today.
+Signing is always confirmed inside the extension. KATINET holds no keys, no seed.</small></p>
+</div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
 <div class="panel" id="searchPanel"><h3>Search results</h3><ul id="searchList"></ul></div>
@@ -116,8 +141,19 @@ function injectCSP(html){
   if(/<head[^>]*>/i.test(html))return html.replace(/<head[^>]*>/i,m=>m+meta);
   return meta+html;
 }
+function katProvider(win){
+  const p=win&&win.katordinals;
+  if(!p||p.isKatordinalsWallet!==true||typeof p.requestAccounts!=="function")return null;
+  return p;
+}
+function walletButtonState(provider,connected,verdict,onSite){
+  if(connected)return{label:"Wallet ✓",state:"connected"};
+  if(onSite&&verdict!=="verified")return{label:"Wallet blocked",state:"blocked"};
+  if(provider)return{label:"Connect KAT Wallet",state:"installed"};
+  return{label:"Get KAT Wallet",state:"not-installed"};
+}
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,TLDS,GATEWAYS,CSP};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,GATEWAYS,CSP};
 }
 
 /* ---- browser shell ---- */
@@ -233,20 +269,43 @@ $("clearHist").onclick=()=>{store.set("kati.history",[]);renderHist()};
 $("inspectBtn").onclick=()=>{const p=$("inspect");
   p.style.display=p.style.display==="block"?"none":"block";
   p.textContent=lastInspect||"Nothing resolved yet."};
-$("walletBtn").onclick=async()=>{
-  if(current&&currentVerdict!=="verified")return banner("Wallet blocked: this name is not VERIFIED (degraded/conflict). Connect from home or a verified site only.",true);
-  const prov=window.kat||window.katWallet;
-  if(prov&&typeof prov.request!=="function")return banner("Wallet provider present but malformed — refusing to use it.",true);
-  if(!prov)return banner("No KAT wallet extension detected. KATINET holds no keys or seed — install the KAT extension to connect (optional).");
-  try{const accts=await prov.request({method:"kat_requestAccounts"});
-    banner("Wallet connected: "+(accts&&accts[0]||"address hidden")+" — signing always confirmed in the extension, never here.");
-  }catch(e){banner("Wallet connect declined or unavailable.",true)}
-};
+let walletConnected=null;
+function refreshWallet(){
+  const prov=katProvider(window);
+  const st=walletButtonState(prov,!!walletConnected,currentVerdict,!!current);
+  $("walletLabel").textContent=st.label;
+  $("walletBtn").className=walletConnected?"on":"";
+  $("walletState").textContent=walletConnected
+    ?"Connected: "+walletConnected+" — signing confirmed in the extension, never here."
+    :prov?"KAT extension detected ✓ Tap Connect KAT Wallet."
+    :"KAT extension not detected yet. Download it below — takes about a minute.";
+  $("walletConnect").textContent=walletConnected?"Disconnect":"Connect KAT Wallet";
+  return prov;
+}
+async function walletConnect(){
+  if(current&&currentVerdict!=="verified"){
+    $("walletPanel").style.display="block";showHomeKeepBadge();
+    return banner("Wallet blocked on this name: not VERIFIED (degraded/conflict) — only one gateway confirmed it, so connecting here could be tricked. You can still install the extension below; connect from Home or a VERIFIED site. After the RAK gateway v2.3 CORS install, this page can reach VERIFIED.",true);
+  }
+  const prov=refreshWallet();
+  if(walletConnected&&prov){try{await prov.disconnect()}catch(e){}walletConnected=null;refreshWallet();return banner("Wallet disconnected.")}
+  if(!prov){$("walletPanel").style.display="block";showHomeKeepBadge();
+    return banner("No KAT extension yet — download + load-unpacked steps are open below. KATINET holds no keys or seed.");}
+  try{const accts=await prov.requestAccounts(["kat:testnet"]);
+    walletConnected=(accts&&accts[0])||"address hidden";refreshWallet();
+    banner("Wallet connected: "+walletConnected+" — signing always confirmed in the extension, never here.");
+  }catch(e){banner("Wallet connect declined, locked, or unavailable. Unlock the KAT extension and try again.",true)}
+}
+$("walletBtn").onclick=()=>{const p=$("walletPanel");
+  p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();refreshWallet()};
+$("walletConnect").onclick=walletConnect;
+$("walletRecheck").onclick=()=>{refreshWallet();banner(katProvider(window)?"KAT extension detected ✓":"Still not detected — finish Load unpacked, then re-check.")};
+window.addEventListener("katordinals#initialized",refreshWallet);
 START.forEach(([name,desc])=>{const b=document.createElement("button");
   b.className="tile";const t=document.createElement("b");t.textContent=name;
   const s=document.createElement("span");s.textContent=desc;
   b.append(t,s);b.onclick=()=>navigate(name);$("tiles").appendChild(b);});
-renderHist();
+renderHist();refreshWallet();
 Promise.all(GATEWAYS.map(g=>fetchJSON(g.base+"/status").then(s=>g.id+" h"+s.height+" peers"+s.peers).catch(()=>g.id+" unreachable")))
  .then(parts=>$("gwline").textContent="Gateways: "+parts.join(" · "));
 }

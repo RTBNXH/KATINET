@@ -36,8 +36,13 @@ behind the Inspect button.
 5. **Wallet: extension provider only.** KATINET holds no keys, no seed, no
    vault — same posture as the Five Guardians / TV watch-only surfaces.
    Connect happens only on user click via the injected KAT extension
-   provider; signing is confirmed inside the extension, never here; wallet
-   is blocked on DEGRADED/CONFLICT names.
+   provider (`window.katordinals`, `isKatordinalsWallet` — other wallets are
+   ignored); signing is confirmed inside the extension, never here; wallet
+   connect is blocked on DEGRADED/CONFLICT names (install panel still opens).
+   The Wallet button shows Get/Connect/Connected/Blocked states and a
+   one-minute download + Chrome/Edge load-unpacked install panel. Extension
+   zip SHA-256 `ae4eefe8…bae51`, testnet/pre-audit, no real funds; store
+   listing + final icon are future work.
 
 ## Run / test
 - Open `index.html` from an allowed origin (portal origin today;
@@ -60,5 +65,7 @@ manifest; **no auto-update, ever**.
 - 2026-12-29: `kati.xyz` found listed for sale at $17,888; Ivan chose
   **KATINET.xyz** — "The main name is Katinternet… KATI became the shorty."
 - 2026-12-29: this repo created; security audit in `SECURITY.md`.
+- 2026-12-29: GitHub Pages live https://rtbnxh.github.io/KATINET/ ; wallet
+  install/connect panel added; gateway v2.3 CORS package prepped for RAKs.
 
 RTBNXH ecosystem. Build functional technology that lasts.

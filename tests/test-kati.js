@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP } = m.exports;
+const { parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState } = m.exports;
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
 // parser
@@ -54,8 +54,19 @@ assert.ok(!/mnemonic|seed phrase|privateKey/i.test(html.replace("no seed", "")))
 
 // security posture assertions (source-level)
 const src=html;
-const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","kat_requestAccounts"];
+const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","requestAccounts","isKatordinalsWallet","Load unpacked","chrome://extensions","edge://extensions"];
 must.forEach(x=>{assert(src.includes(x),"missing "+x);n++;});
 const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","mnemonic","privateKey"];
 banned.forEach(x=>{assert(!src.includes(x),"banned present "+x);n++;});
+// wallet provider: only official KAT extension accepted
+eq(katProvider({katordinals:{isKatordinalsWallet:true,requestAccounts(){}}})!==null,true);
+eq(katProvider({katordinals:{requestAccounts(){}}}),null);
+eq(katProvider({ethereum:{requestAccounts(){}}}),null);
+eq(katProvider({}),null); eq(katProvider(null),null);
+eq(walletButtonState(null,false,null,false).state,"not-installed");
+eq(walletButtonState({},false,null,false).state,"installed");
+eq(walletButtonState({},false,"degraded",true).state,"blocked");
+eq(walletButtonState({},true,"degraded",true).state,"connected");
+assert.ok(html.includes("katordinals-wallet-extension.zip")); n++;
+assert.ok(html.includes("ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51")); n++;
 console.log("KATI tests PASS", n + "/" + n);
