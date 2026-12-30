@@ -15,6 +15,15 @@ hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
 behind the Inspect button.
 
+## Join the KAT testnet
+Ivan has approved outside joiners on the **KAT testnet** — light wallet,
+full testnet node, or witness gateway (Pi/Linux). In KATINET tap
+**Join Network** (header or home tile) for the tiers, live gateway
+height/peers, and a copyable node config snippet. Full guide:
+[docs/JOIN.md](docs/JOIN.md). Testnet coins have **no value**; **Phase 2
+mainnet is NO-GO**; Block 1, the premine, and public runnable node source
+stay closed Ivan gates — joining opens none of them.
+
 ## Honest scope
 - KAT TLDs are a **KAT testnet registry — not ICANN, not DNS**. They resolve
   inside KATINET / KAT gateways / the portal, not in Chrome/Safari directly.
@@ -146,3 +155,14 @@ Wallet — the user chooses which to open.
   BIP84/86 accounts 0–4 gap 20, legacy 3001'/314'/0', BIP44/49), found
   paths included in balance/send, protected UTXOs never spent.
 - Tests 363/363.
+
+## Join Network (2026-12-29)
+- Ivan approved testnet joiners. **Join Network** entry (header + home
+  tile) opens a panel with the 3 tiers (light wallet / full testnet node /
+  witness gateway Pi-Linux v2.6), live gateway height/peers from `/status`
+  (genesis mismatch = do not trust), and a copyable `addnode` config
+  snippet (seed `testnet-seed.8ie8ieengine.xyz:19333`, RPC localhost-only,
+  listen/mining opt-in). Guide: [docs/JOIN.md](docs/JOIN.md). Honest
+  labels in panel, guide, and README: testnet coins no value, Phase 2
+  mainnet NO-GO, Block 1/premine/public node source closed. No external
+  links added — address-bar lock and CSP unchanged.

@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -372,4 +372,63 @@ for(const x of ['let ewAddrType="p2tr"','let kwAddrType="p2tr"',"data-ewaddr","d
 assert.ok(html.indexOf('data-ewaddr="p2tr"')<html.indexOf('data-ewaddr="p2wpkh"'));n++;
 assert.ok(html.indexOf('data-kwaddr="p2tr"')<html.indexOf('data-kwaddr="p2wpkh"'));n++;
 assert.ok(!html.includes("Get KAT Wallet")&&!html.includes("Install in KATINET"));n++;
+/* Join Network (Ivan 2026-12-29: testnet joiners approved, mainnet NO-GO) */
+eq(GENESIS, "00000000099973128de7aa365e79c0ef1493fd8f1e7ece02b0d7e3ed18f4d878");
+eq(JOIN_SEED, "testnet-seed.8ie8ieengine.xyz:19333");
+eq(JOIN_TIERS.map(t => t.id), ["light", "node", "witness"]);
+assert.ok(JOIN_TIERS[0].body.includes("Web Wallet") &&
+  JOIN_TIERS[0].body.includes("extension")); n++;
+assert.ok(JOIN_TIERS[1].body.includes("Trusted katd from Ivan") &&
+  JOIN_TIERS[1].body.includes(JOIN_SEED) &&
+  JOIN_TIERS[1].body.includes("RPC localhost only") &&
+  JOIN_TIERS[1].body.includes("listening opt-in") &&
+  JOIN_TIERS[1].body.includes("mining opt-in")); n++;
+assert.ok(JOIN_TIERS[2].body.includes("gateway v2.6") &&
+  JOIN_TIERS[2].body.includes("gateway2/gateway3")); n++;
+const joinCfg = joinConfigSnippet();
+for (const x of ["addnode=" + JOIN_SEED, "listen=0", "rpcbind=127.0.0.1",
+  "rpcallowip=127.0.0.1", "Genesis: " + GENESIS, "no value",
+  "never expose RPC", "Mining is opt-in"])
+  { assert.ok(joinCfg.includes(x), "join config missing " + x); n++; }
+assert.ok(!/listen=1|rpcbind=0\.0\.0\.0|rpcallowip=0\.0\.0\.0|gen=1|mine=1/.test(joinCfg),
+  "join config must not enable listening/public RPC/mining"); n++;
+/* live gateway line: honest unknown, genesis mismatch fails closed */
+eq(joinGatewayLine("gateway", { height: 4700, peers: 5, genesisHash: GENESIS }),
+  "gateway h4700 peers5");
+eq(joinGatewayLine("gateway2", { height: 4700 }), "gateway2 h4700 peers?");
+eq(joinGatewayLine("gateway3", null), "gateway3 unreachable");
+eq(joinGatewayLine("gateway", { __404: true }), "gateway unreachable");
+eq(joinGatewayLine("gateway", { height: "4700", peers: 5 }), "gateway unreachable");
+eq(joinGatewayLine("gateway2", { height: 1, peers: 9, genesisHash: "00".repeat(32) }),
+  "gateway2 GENESIS MISMATCH — do not trust");
+/* panel wiring + emblem + honest labels */
+for (const x of ["joinBtn", "joinTile", "joinPanel", "joinTiers", "joinConfig",
+  "joinCopyConfig", "joinCopySeed", "joinRefresh", "joinGwLine", "joinGenesis",
+  "joinOpenWallet", "joinOpenExt", "Join Network", "docs/JOIN.md",
+  "Testnet coins have", "Mainnet is NO-GO", "openJoinPanel", "joinRefreshStatus"])
+  { assert.ok(html.includes(x), "missing join " + x); n++; }
+const joinPanelHtml = html.split('id="joinPanel"')[1].split('id="histPanel"')[0];
+assert.ok(joinPanelHtml.includes("katEmblem"), "join panel keeps the emblem"); n++;
+assert.ok(!/href=|target=/.test(joinPanelHtml),
+  "join panel adds no external links (address-bar lock + CSP unchanged)"); n++;
+/* no mainnet claims anywhere in join surfaces */
+const joinDoc = fs.readFileSync(__dirname + "/../docs/JOIN.md", "utf8");
+const readme = fs.readFileSync(__dirname + "/../README.md", "utf8");
+for (const [name, text] of [["panel", joinPanelHtml], ["JOIN.md", joinDoc],
+  ["tiers", JSON.stringify(JOIN_TIERS)], ["config", joinCfg]]) {
+  assert.ok(!/mainnet (is )?(live|launched|ready|open)|join (the )?mainnet|buy KAT|premine (is )?open|Block 1 (is )?(mined|open)/i.test(text),
+    name + " must not claim mainnet/premine/Block1 open"); n++;
+}
+for (const x of ["no value", "NO-GO", GENESIS, JOIN_SEED,
+  "gateway.8ie8ieengine.xyz", "gateway2.8ie8ieengine.xyz",
+  "gateway3.8ie8ieengine.xyz", "Tier 1", "Tier 2", "Tier 3",
+  "gateway v2.6", "RPC stays on localhost", "Listening is opt-in",
+  "Mining is opt-in", "Trusted binary only", "addnode=" + JOIN_SEED])
+  { assert.ok(joinDoc.includes(x), "JOIN.md missing " + x); n++; }
+assert.ok(readme.includes("[docs/JOIN.md](docs/JOIN.md)") &&
+  readme.includes("Join Network") && readme.includes("mainnet is NO-GO")); n++;
+/* join seed host still cannot open from the address bar */
+eq(parseAddress("testnet-seed.8ie8ieengine.xyz").kind, "blocked");
+eq(parseAddress("gateway2.8ie8ieengine.xyz").kind, "blocked");
+
 console.log("KATI tests PASS", n + "/" + n);

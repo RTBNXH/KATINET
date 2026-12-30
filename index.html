@@ -122,6 +122,11 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 .mgrCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
 .mgrCard label.chk{display:flex;gap:8px;align-items:center;color:var(--mute);font-size:13px;margin-top:10px}
 @media(max-width:720px){#extManager .wrap{grid-template-columns:1fr}#extManager .side{border-right:0;display:flex;gap:16px;padding:12px 18px}}
+/* Join Network (Ivan 2026-12-29: testnet joiners approved, mainnet NO-GO) */
+.joinTier{background:#14141f;border:1px solid #26263a;border-radius:16px;padding:13px 14px;margin:9px 0}
+.joinTier h4{margin:0 0 4px;color:var(--cyan)}.joinTier p{margin:4px 0;font-size:13px;line-height:1.45}
+#joinConfig{background:#000;border:1px solid #33334a;border-radius:12px;padding:11px;font-size:11px;line-height:1.5;white-space:pre-wrap;word-break:break-all;color:var(--cyan);user-select:all}
+.joinHead{display:flex;align-items:center;gap:10px}.joinHead .katEmblem{width:44px;height:44px}
 </style></head><body>
 <header>
 <span class="katEmblem hd" role="img" aria-label="KAT emblem" title="KAT — Killah Audio Tools"></span>
@@ -130,7 +135,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <input id="addr" placeholder="name.kat  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="inspectBtn">Inspect</button>
+<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -140,6 +145,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b>
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <div class="tiles" id="tiles"></div>
+<button class="tile" id="joinTile" style="margin-top:12px"><b>Join Network</b><span>Join the KAT testnet: light wallet, full testnet node, or witness gateway. Testnet coins have no value; mainnet is NO-GO.</span></button>
 <details><summary><small>Network details</small></summary>
 <p><small id="gwline">Gateways: checking…</small></p>
 <p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p></details>
@@ -450,6 +456,30 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 </div>
 </div>
 
+<div class="panel sidePanel" id="joinPanel" aria-label="Join the KAT testnet">
+<div class="kw">
+ <div class="dots"><i></i><i></i><i></i><button id="joinClose" title="Close Join Network" style="margin-left:auto">✕</button></div>
+ <div class="joinHead"><span class="katEmblem" role="img" aria-label="KAT emblem"></span>
+ <div><h3>Join Network</h3><p class="sub">KAT testnet — joiners welcome</p></div></div>
+ <p class="kwWarn"><b>Testnet only.</b> Testnet coins have <b>no value</b>.
+ <b>Mainnet is NO-GO</b> (Phase 2 has not passed). Block 1, the premine, and
+ public node source stay closed Ivan gates — joining opens none of them.</p>
+ <p><small id="joinGwLine">Gateways: tap Refresh to check live height/peers.</small></p>
+ <button class="kwGhost" id="joinRefresh">Refresh gateway status</button>
+ <div id="joinTiers"></div>
+ <h4>Node config snippet</h4>
+ <p><small>For Tier 2/3. Trusted katd from Ivan / KAT Portable only — never a
+ random download. RPC localhost-only, listening opt-in, mining opt-in.</small></p>
+ <pre id="joinConfig"></pre>
+ <button class="kwBig" id="joinCopyConfig">Copy config snippet</button>
+ <button class="kwGhost" id="joinCopySeed">Copy seed peer address</button>
+ <button class="kwGhost" id="joinOpenWallet">Open Web Wallet (Tier 1)</button>
+ <button class="kwGhost" id="joinOpenExt">Extensions (Tier 1 wallet folder)</button>
+ <p><small>Full guide: <b>docs/JOIN.md</b> in the RTBNXH/KATINET repo.
+ Genesis <span id="joinGenesis"></span> — if a node or gateway reports a
+ different genesis, stop: wrong chain.</small></p>
+</div>
+</div>
 <div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
 <div class="panel" id="searchPanel"><h3>KAT name search (internal only)</h3><ul id="searchList"></ul></div>
@@ -704,8 +734,38 @@ function mergeActivity(datas){ const by={};
     cur.deltaSat+=a.deltaSat||0;}
   return Object.values(by).sort((x,y)=>(y.height??1e18)-(x.height??1e18)); }
 
+/* ---- Join Network (Ivan 2026-12-29: testnet joiners approved) ----
+   Testnet only: coins have no value, Phase 2 mainnet NO-GO, Block 1 /
+   premine / public node source stay closed. Full guide: docs/JOIN.md */
+const JOIN_SEED="testnet-seed.8ie8ieengine.xyz:19333";
+const JOIN_TIERS=[
+ {id:"light",title:"Tier 1 — Light wallet",
+  body:"Easiest. Use the KATINET built-in Web Wallet or import the KAT wallet extension folder (Extensions → Load unpacked). No node to run; balances cross-checked across gateway / gateway2 / gateway3. Free testnet coins from the faucet — never pay anyone for testnet coins, and never share your recovery words."},
+ {id:"node",title:"Tier 2 — Full testnet node",
+  body:"Run katd and hold your own copy of the testnet chain. Trusted katd from Ivan / KAT Portable only — runnable node source is not public yet, so never download katd from mirrors or chat links. Seed peer "+JOIN_SEED+". RPC localhost only, listening opt-in (listen=0 default), mining opt-in and off by default."},
+ {id:"witness",title:"Tier 3 — Witness gateway (Pi / Linux)",
+  body:"Serve read APIs + signed witness answers KATINET cross-checks, like gateway2/gateway3 on RAK Pi nodes. Synced katd plus the gateway v2.6 package from Ivan; ask before announcing one — new gateways join the cross-check set deliberately. Same limits: RPC localhost-only, mining off unless you mean it, never hold user keys."}];
+function joinConfigSnippet(){
+  return ["# KAT testnet — join config (testnet coins have no value)",
+   "# Genesis: "+GENESIS,
+   "addnode="+JOIN_SEED,
+   "listen=0",
+   "# RPC: localhost only — never expose RPC to the internet",
+   "rpcbind=127.0.0.1",
+   "rpcallowip=127.0.0.1",
+   "# Mining is opt-in and off by default — leave it off unless you mean it"
+  ].join("\n");
+}
+/* one gateway /status payload -> honest line; never invent height/peers */
+function joinGatewayLine(id,s){
+  if(!s||s.__404||typeof s.height!=="number")return id+" unreachable";
+  if(s.genesisHash&&s.genesisHash!==GENESIS)
+    return id+" GENESIS MISMATCH — do not trust";
+  return id+" h"+s.height+" peers"+(typeof s.peers==="number"?s.peers:"?");
+}
+
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine};
 }
 
 /* ---- browser shell ---- */
@@ -2030,6 +2090,43 @@ $("kwImportAnother").onclick=()=>{biWallet=null;biShow("biImport");
 $("kwCreateAnother").onclick=()=>{biWallet=null;biShow("biCreate");
   $("biWords").style.display="none";$("biConfirm").style.display="none";
   banner("Create another wallet — existing wallet(s) stay saved.")};
+
+/* Join Network panel wiring */
+function joinCopy(text,okMsg){
+  const done=()=>banner(okMsg);
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done)
+      .catch(()=>banner("Copy failed — select the text and copy it manually.",true));
+  else banner("Copy failed — select the text and copy it manually.",true);
+}
+async function joinRefreshStatus(){
+  $("joinGwLine").textContent="Gateways: checking…";
+  const parts=await Promise.all(GATEWAYS.map(g=>
+    fetchJSON(g.base+"/status").then(s=>joinGatewayLine(g.id,s))
+      .catch(()=>joinGatewayLine(g.id,null))));
+  $("joinGwLine").textContent="Gateways: "+parts.join(" · ");
+}
+function openJoinPanel(){
+  const box=$("joinTiers");box.innerHTML="";
+  JOIN_TIERS.forEach(t=>{const d=document.createElement("div");d.className="joinTier";
+    const h=document.createElement("h4");h.textContent=t.title;
+    const p=document.createElement("p");p.textContent=t.body;
+    d.append(h,p);box.appendChild(d);});
+  $("joinConfig").textContent=joinConfigSnippet();
+  $("joinGenesis").textContent=GENESIS;
+  $("joinPanel").style.display="block";
+  joinRefreshStatus();
+}
+$("joinBtn").onclick=openJoinPanel;
+$("joinTile").onclick=openJoinPanel;
+$("joinClose").onclick=()=>{$("joinPanel").style.display="none"};
+$("joinRefresh").onclick=joinRefreshStatus;
+$("joinCopyConfig").onclick=()=>joinCopy(joinConfigSnippet(),"Join config snippet copied.");
+$("joinCopySeed").onclick=()=>joinCopy(JOIN_SEED,"Seed peer address copied.");
+$("joinOpenWallet").onclick=()=>{$("joinPanel").style.display="none";
+  $("builtInPanel").style.display="block";
+  if(typeof biRefreshHome==="function")biRefreshHome();};
+$("joinOpenExt").onclick=()=>{$("joinPanel").style.display="none";openExtManager("mine")};
 
 START.forEach(([name,desc])=>{const b=document.createElement("button");
   b.className="tile";const t=document.createElement("b");t.textContent=name;
