@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -131,7 +131,32 @@ for(const txt of ["tkat1qwsmlc7ngmedmg63cavg6udcwvvegz9v3zqgxx7",
   assert.ok(m.every(r=>r.every(v=>v===0||v===1))); n++;
 }
 assert.ok(html.includes("TOTAL SPENDABLE")&&html.includes("Katoshi/vB")); n++;
-assert.ok(html.includes("Swap/Buy not live")&&html.includes("no fake USD")); n++;
+assert.ok(html.includes("kwBuyBtn")&&html.includes("kwSwapBtn")&&html.includes("no USD price")); n++;
+assert.ok(!html.includes("Swap/Buy not live")); n++;
+// declutter: path/gateway/update details not on wallet home
+const homeView=html.split('id="kwViewHome"')[1].split('id="kwViewAccounts"')[0];
+assert.ok(!/single-gateway|derivation|gateway2 unreachable|protected UTXO/.test(homeView)); n++;
+assert.ok(html.includes("Wallet details")&&html.includes("Network details")); n++;
+// right sidebar desktop / full sheet mobile
+assert.ok(html.includes("position:fixed;top:0;right:0")&&html.includes("@media(max-width:640px)")); n++;
+// multi-wallet switcher + import another
+for(const x of ["kati.wallets.v1","kwImportAnother","kwCreateAnother","kwWalletList","activeWalletId"])
+  {assert.ok(html.includes(x),"missing "+x);n++;}
+// Buy/Swap real listings, fail-closed without seller PSBT, faucet
+for(const x of ["kwFaucetBtn","/faucet/claim","/markets/listings","listingQuote","No fake liquidity","no seller PSBT"])
+  {assert.ok(html.includes(x),"missing "+x);n++;}
+eq(listingQuote({priceSat:200000000,feeSat:3000000,assetType:"inscription"},203000000).affordable,true);
+eq(listingQuote({priceSat:200000000,feeSat:3000000},100).affordable,false);
+eq(listingQuote({priceSat:0},100),null); eq(listingQuote(null,100),null);
+// screenshot regression: funded m/86'/3001' path + other fetches failing != 0.0
+const bv=balanceView([{spendableSat:0,balanceSat:0,protectedUtxoCount:0},
+ {spendableSat:123456789,balanceSat:123456789,protectedUtxoCount:0},null],true,false);
+eq(bv.sum.spendableSat,123456789); eq(bv.partial,true); eq(bv.unknown,false);
+eq(balanceView([null,null],true,false).unknown,true);
+eq(balanceView([{spendableSat:5,balanceSat:5}],false,true).sum.spendableSat,null);
+// protected-only funded path: spendable 0 but total shown in details
+const bv2=balanceView([{spendableSat:0,balanceSat:900,protectedUtxoCount:1}],false,false);
+eq(bv2.sum.spendableSat,0); eq(bv2.sum.balanceSat,900); eq(bv2.sum.protectedSat,900);
 assert.ok(html.includes("Accelerate")&&html.includes("Connect hardware wallet (not built yet)")); n++;
 assert.ok(!/Total Balance USD|\$[0-9]/.test(html.split("builtInPanel")[1].split("histPanel")[0])); n++;
 
@@ -195,7 +220,7 @@ assert.throws(() => tw.buildSend({ utxos: [{ txid: "22".repeat(32), vout: 0, val
   toAddress: dest, amountSats: 50000, feeRateSatVb: 1 }), /not ours/); n++;
 // UI wiring: scan, found-path panel, rescan, single-gateway honesty
 for (const x of ["kwScan", "kwScanBox", "kwRescan", "derivationScanPlan",
-  "single-gateway balance", "gateways disagree", "kati.scan.v1",
+  "Single-gateway balance", "gateways disagree", "kati.scan.v1",
   "Rescan all derivation paths"])
   { assert.ok(html.includes(x), "missing " + x); n++; }
 assert.ok(!/localStorage.setItem\([^)]*(mnemonic|passphrase)/i.test(html)); n++;

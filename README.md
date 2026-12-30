@@ -91,3 +91,21 @@ RTBNXH ecosystem. Build functional technology that lasts.
 
 - 2026-12-29: KATI web wallet rebuilt mobile-style (clean-room): account switcher/name, Spendable KAT + Katoshi (no fake USD), Send (Katoshi/vB fee tiers, RBF + Accelerate) / Receive (QR+copy, payment + Taproot) / Swap+Buy disabled honest, asset cards KAT/KATRUNES/Katordinals/KATLAS/Domains, activity with block times, collectibles, settings lock/backup warning, exact onboarding. Extension install made foolproof: visual steps, inner-folder/manifest warning, copy chrome://extensions, live provider detection, troubleshooting, desktop-only honesty (phones use built-in Web Wallet). Zip manifest/icons verified (MV3 v0.4.0).
 - 2026-12-29: imported-seed funds fix — Ivan imported a testnet seed and saw no funds. Root causes: wallet only checked account 0 index 0 (payment+Taproot), no BIP39 passphrase field, protected-only balance hidden behind spendable, and `addressToScript` did not recognize `tkat1…` (sends broken). Now: read-only derivation scan (canonical coin 1' BIP84/86 accounts 0–4, gap 20; then legacy coin 3001'/314'/0' and BIP44/49), found path shown + included in balance/send, optional passphrase on import (vault ciphertext only), total incl. protected shown, gateway conflict/incomplete scan never shown as zero. Balance is single-gateway until RAK gateways serve `/address`. Tests 205/205.
+
+## 2026-12-29 wallet fix (Ivan screenshot)
+- Web wallet is a right-side pop-up panel on desktop, full sheet on mobile.
+- Main wallet decluttered: balance + Send/Receive/Swap/Buy + pending only;
+  path/gateway/protected/update details live in Settings → Wallet details
+  and Home → Network details.
+- Balance bug fixed: a funded imported path (e.g. m/86'/3001'/0'/0/0) is no
+  longer zeroed when other address fetches fail; partial balance is labeled
+  in details, conflict still fails closed. Scan retries with backoff
+  (2 workers) instead of counting 429/timeouts as errors.
+- Multiple wallets: import/create another without overwriting, one-tap
+  switch in Wallets & accounts (password unlock per wallet).
+- Buy: free testnet faucet claim + real market listings at seller prices.
+  Swap: pay-KAT quote against real listings. No fake USD/liquidity;
+  settlement fails closed until gateway1 exposes the seller PSBT.
+- RAK gateway v2.5 adds /address/<addr> (scantxoutset + protected
+  inscription/KatRune/immature-coinbase exclusion) + github.io CORS;
+  install on Node1 then Node2 to end single-gateway balance.

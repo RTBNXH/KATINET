@@ -30,7 +30,9 @@ main{padding:16px;max-width:900px;margin:0 auto;width:100%;overflow:auto;flex:1;
 #walletBtn.on{border-color:var(--green);color:var(--green)}.panel li{margin:6px 0}.panel a{color:var(--cyan);cursor:pointer}
 small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:normal}
 /* KATI web wallet — clean-room mobile wallet layout, RTBNXH black/red/cyan */
-#builtInPanel{background:transparent;border:0;padding:0;margin:14px auto;max-width:430px}
+#builtInPanel{background:transparent;border:0;padding:0;margin:0;position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:50;overflow:auto;padding:10px;filter:drop-shadow(-12px 0 32px rgba(0,0,0,.7))}
+#builtInPanel .kw{min-height:calc(100dvh - 20px)}
+@media(max-width:640px){#builtInPanel{width:100vw;padding:0}#builtInPanel .kw{border-radius:0;min-height:100dvh}}
 .kw{background:linear-gradient(160deg,#101018,#05050a 60%);border:1px solid #2a2a3a;border-radius:28px;padding:18px 16px 12px;box-shadow:0 18px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(53,214,255,.25)}
 .kw .dots{display:flex;gap:6px;margin-bottom:12px}.kw .dots i{width:10px;height:10px;border-radius:50%}
 .kw .dots i:nth-child(1){background:var(--red)}.kw .dots i:nth-child(2){background:var(--amber)}.kw .dots i:nth-child(3){background:var(--cyan)}
@@ -88,8 +90,9 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b>
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <div class="tiles" id="tiles"></div>
+<details><summary><small>Network details</small></summary>
 <p><small id="gwline">Gateways: checking…</small></p>
-<p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p>
+<p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p></details>
 <div class="panel" id="walletPanel">
 <h3><span class="extIcon" aria-hidden="true">K</span>KAT Extension Wallet</h3>
 <p id="walletState">Checking for the KAT extension…</p>
@@ -130,7 +133,7 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
 
 <div class="panel" id="builtInPanel">
 <div class="kw">
- <div class="dots"><i></i><i></i><i></i></div>
+ <div class="dots"><i></i><i></i><i></i><button id="kwClose" title="Close wallet" style="margin-left:auto">✕</button></div>
  <div id="biHome">
   <h3>KAT Web Wallet</h3>
   <p class="sub">Testnet · this device only · encrypted vault (AES-GCM, PBKDF2 600k). Seed shown once at create, never stored plain, never sent anywhere. Protected inscription/KatRune UTXOs are never spent as plain KAT.</p>
@@ -184,17 +187,19 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
    <div class="kwActions">
     <div><button id="kwSendBtn" title="Send">↑</button><span>Send</span></div>
     <div><button id="kwRecvBtn" title="Receive">↓</button><span>Receive</span></div>
-    <div><button disabled title="Swap is not live">⇅</button><span>Swap</span></div>
-    <div><button disabled title="Buy is not live — testnet KAT has no price">+</button><span>Buy</span></div>
+    <div><button id="kwSwapBtn" title="Swap">⇅</button><span>Swap</span></div>
+    <div><button id="kwBuyBtn" title="Buy">+</button><span>Buy</span></div>
    </div>
-   <p><small>Swap/Buy not live — testnet KAT has no price, so no fake USD value is shown. <span id="biProtected"></span></small></p>
-   <div id="kwScanBox"></div>
+   <div id="kwPendingHome"></div>
    <div id="kwAssets"></div>
   </div>
   <div id="kwViewAccounts" style="display:none" class="kwSheet">
-   <h4>Change account</h4>
+   <h4>Wallets &amp; accounts</h4>
+   <div id="kwWalletList"></div>
    <div id="kwAcctList"></div>
    <button class="kwGhost" id="kwNewAcct">+ Create a new account</button>
+   <button class="kwGhost" id="kwImportAnother">+ Import another wallet</button>
+   <button class="kwGhost" id="kwCreateAnother">+ Create another wallet</button>
    <button class="kwGhost" disabled title="Hardware wallet support is not built yet">Connect hardware wallet (not built yet)</button>
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
@@ -229,6 +234,23 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
    <p><small id="biSendNote"></small></p>
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
+  <div id="kwViewBuy" style="display:none" class="kwSheet">
+   <h4>Buy testnet KAT</h4>
+   <p><small>Testnet KAT has no USD price — nothing here charges real money. Get free testnet coins from the faucet, or buy listed Katordinals/KATRUNES with testnet KAT on the market.</small></p>
+   <button class="kwBig" id="kwFaucetBtn">Get free testnet KAT (faucet)</button>
+   <p><small id="kwFaucetNote"></small></p>
+   <h4>Market listings</h4>
+   <div id="kwBuyList"><p><small>Loading listings…</small></p></div>
+   <button class="kwGhost" data-kwback>← Back</button>
+  </div>
+  <div id="kwViewSwap" style="display:none" class="kwSheet">
+   <h4>Swap</h4>
+   <p><small>Swap testnet KAT for listed KATRUNES / Katordinals at the seller's real listing price. No fake liquidity, no USD price — if nothing is listed, there is nothing to swap into.</small></p>
+   <input id="kwSwapAmt" class="kwField" placeholder="You pay (KAT)" inputmode="decimal">
+   <p><small id="kwSwapQuote"></small></p>
+   <div id="kwSwapList"><p><small>Loading listings…</small></p></div>
+   <button class="kwGhost" data-kwback>← Back</button>
+  </div>
   <div id="kwViewActivity" style="display:none" class="kwSheet">
    <h4>Activity</h4>
    <div id="kwPending"></div>
@@ -246,8 +268,12 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
    <button class="kwGhost" id="kwRenameBtn">Rename account</button>
    <p class="kwWarn"><b>Backup warning:</b> your written recovery words are the only backup. This browser vault can be wiped by clearing site data. Never type your words into any website, and KATINET will never ask for them after setup.</p>
    <button class="kwGhost" id="biRefresh">Refresh balances</button>
+   <details><summary><b>Wallet details</b></summary>
+   <p><small id="kwDetailLine"></small></p>
+   <div id="kwScanBox"></div>
+   </details>
    <button class="kwGhost" id="kwRescan">Rescan all derivation paths (imported funds)</button>
-   <p><small>Scan is read-only: canonical testnet coin 1' BIP84/86 accounts 0–4 with address gap, then legacy coin types 3001'/314'/0' and BIP44/49 purposes. Found paths are shown on the Wallet tab and included in balance/send. A BIP39 passphrase cannot be scanned for — re-import with it if the old wallet used one.</small></p>
+   <p><small>Scan is read-only: canonical testnet coin 1' BIP84/86 accounts 0–4 with address gap, then legacy coin types 3001'/314'/0' and BIP44/49 purposes. Found paths are shown under Wallet details above and included in balance/send. A BIP39 passphrase cannot be scanned for — re-import with it if the old wallet used one.</small></p>
    <button class="kwBig" id="biLockBtn">Lock wallet</button>
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
@@ -495,6 +521,19 @@ function summarizeScan(results){ /* [{entry,data,error}] -> found paths + honest
   }
   return{found,errors,complete:errors===0,spendableSat,balanceSat};
 }
+function balanceView(datas,fetchFailed,conflict){ /* partial answers still count: a funded
+   address that answered is never zeroed by a different address failing */
+  const ok=conflict?[]:(datas||[]).filter(d=>d&&!d.__404);
+  const sum=assetSummary(ok);
+  return{sum,partial:!!fetchFailed&&ok.length>0,unknown:conflict||!ok.length,
+    answered:ok.length};}
+function listingQuote(listing,paySat){ /* real listing price only, no invented liquidity */
+  if(!listing||typeof listing.priceSat!=="number"||listing.priceSat<=0)return null;
+  const fee=typeof listing.feeSat==="number"?listing.feeSat:0;
+  const total=listing.priceSat+fee;
+  return{priceSat:listing.priceSat,feeSat:fee,totalSat:total,
+    affordable:typeof paySat==="number"&&paySat>=total,
+    assetType:listing.assetType||"inscription",assetId:listing.assetId||null};}
 function mergeActivity(datas){ const by={};
   for(const d of datas||[])for(const a of (d&&d.activity)||[]){
     const cur=by[a.txid]||(by[a.txid]={txid:a.txid,height:a.height??null,
@@ -503,7 +542,7 @@ function mergeActivity(datas){ const by={};
   return Object.values(by).sort((x,y)=>(y.height??1e18)-(x.height??1e18)); }
 
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote};
 }
 
 /* ---- browser shell ---- */
@@ -678,7 +717,15 @@ setInterval(kwDetectTick,2000);kwDetectTick();
 window.addEventListener("katordinals#initialized",refreshWallet);
 
 /* ---- built-in web wallet (testnet, encrypted local vault) ---- */
-const BI_KEY="kati.builtInVault.v1";
+const BI_KEY="kati.builtInVault.v1"; /* legacy single vault, migrated on read */
+const BI_WALLETS_KEY="kati.wallets.v1";
+function kwWallets(){let w=store.get(BI_WALLETS_KEY,null);
+  if(!Array.isArray(w)){w=[];try{const legacy=localStorage.getItem(BI_KEY);
+    if(legacy)w=[{id:"w1",name:"Wallet 1",vault:JSON.parse(legacy)}]}catch(e){}
+    if(w.length)store.set(BI_WALLETS_KEY,w);}
+  return w}
+function kwActiveWallet(){const w=kwWallets(),id=store.get("kati.activeWalletId",null);
+  return w.find(x=>x.id===id)||w[0]||null}
 let biWallet=null, biPendingMnemonic=null, biPendingPassphrase="", biConfirmPos=[], biFeeRate=1, biDatas=[];
 let biScan={found:[],complete:false,running:false,scanned:0,total:0,errors:0,deep:false};
 const BI_SCAN_KEY="kati.scan.v1";
@@ -702,11 +749,11 @@ function kwFoundEntries(){ /* cached scan hits, re-derived locally (paths only s
 function biShow(id){["biHome","biCreate","biImport","biPassword","biUnlock","biMain"]
   .forEach(x=>$(x).style.display=x===id?"block":"none")}
 function kwView(id){["kwViewHome","kwViewAccounts","kwViewReceive","kwViewSend",
-  "kwViewActivity","kwViewCollect","kwViewSettings"]
+  "kwViewBuy","kwViewSwap","kwViewActivity","kwViewCollect","kwViewSettings"]
   .forEach(x=>$(x).style.display=x===id?"block":"none");
   document.querySelectorAll("#kwNav button").forEach(b=>
     b.className=b.dataset.kwview===id?"on":"")}
-function biHasVault(){try{return !!localStorage.getItem(BI_KEY)}catch(e){return false}}
+function biHasVault(){return kwWallets().length>0}
 function biRefreshHome(){
   $("biUnlockBtn").style.display=biHasVault()?"":"none";
   $("biState").textContent=biWallet?"Unlocked."
@@ -787,18 +834,17 @@ async function kwScan(deep){
     biScan.total+=items.length;kwRenderScan(null);
     let i=0;
     const worker=async()=>{while(i<items.length){const e=items[i++];
-      try{const data=await biFetchAddress(e.address);
-        results.push({entry:e,data});
-      }catch(err){
-        if(String(err.message||err).includes("429")){
-          await new Promise(r=>setTimeout(r,2500));
-          try{results.push({entry:e,data:await biFetchAddress(e.address)});}
-          catch(e2){results.push({entry:e,error:String(e2.message||e2)});biScan.errors++}
-        }else{results.push({entry:e,error:String(err.message||err)});biScan.errors++}
+      let done=false;
+      for(let attempt=0;attempt<4&&!done;attempt++){
+        try{results.push({entry:e,data:await biFetchAddress(e.address)});done=true}
+        catch(err){ /* 429/timeout/CORS blip: back off and retry, never count early */
+          if(attempt<3)await new Promise(r=>setTimeout(r,1200*(attempt+1)+Math.random()*600));
+          else{results.push({entry:e,error:String(err.message||err)});biScan.errors++}
+        }
       }
       biScan.scanned++;if(biScan.scanned%10===0)kwRenderScan(null);
     }};
-    await Promise.all([worker(),worker(),worker()]);
+    await Promise.all([worker(),worker()]); /* 2 workers: gateway rate limits */
   };
   try{
     await runTier("A");
@@ -838,19 +884,26 @@ async function kwRefresh(afterScan){
       sources=Math.max(sources,d._sources||1);if(d._conflict)conflict=true;return d;
     }catch(err){fetchFailed=true;return null}
   }));
-  if(conflict||fetchFailed)datas=datas.map(d=>d); /* partial data kept for activity, balance gated below */
   biDatas=datas.filter(Boolean);
-  const sum=assetSummary(conflict||fetchFailed?[]:datas);
+  /* A funded path that answered counts even if another address fetch failed
+   * (screenshot bug: found m/86'/3001' funds zeroed by 5 gateway errors).
+   * Conflict still fails closed; partial is labeled in Settings details. */
+  const bv=balanceView(conflict?[]:datas,fetchFailed,conflict);
+  const sum=bv.sum;
   if(!afterScan&&!kwScanCache()&&!biScan.running)setTimeout(()=>kwScan(false),50);
   $("biBalance").textContent=fmtKat(sum.spendableSat);
   $("kwSendBal").textContent=fmtKat(sum.spendableSat);
-  $("kwKatoshi").textContent=conflict?"gateways disagree on balance — unknown, sends blocked"
-    :sum.spendableSat==null?"gateway unreachable — balance unknown, never guessed"
-    :fmtKatoshi(sum.spendableSat)+" spendable"+
-      (sum.balanceSat>sum.spendableSat?" · "+fmtKat(sum.balanceSat)+" KAT total incl. protected":"")+
-      " · testnet, no USD price"+(sources<2?" · single-gateway balance (RAK /address pending)":"");
-  $("biProtected").textContent=sum.protectedCount
-    ?sum.protectedCount+" protected UTXO(s) ("+fmtKat(sum.protectedSat)+" KAT) never spent as plain KAT.":"";
+  $("kwKatoshi").textContent=conflict?"Balance unknown — sends blocked"
+    :sum.spendableSat==null?"Balance unknown — try Refresh"
+    :fmtKatoshi(sum.spendableSat)+" spendable · testnet";
+  const dl=$("kwDetailLine");
+  if(dl)dl.textContent=(sum.balanceSat>sum.spendableSat
+      ?fmtKat(sum.balanceSat)+" KAT total incl. protected. ":"")+
+    (sum.protectedCount?sum.protectedCount+" protected UTXO(s) ("+
+      fmtKat(sum.protectedSat)+" KAT) never spent as plain KAT. ":"")+
+    (bv.partial?"Some addresses didn't answer — balance may be incomplete, Refresh to retry. ":"")+
+    (sources<2?"Single-gateway balance (RAK /address pending install). ":"")+
+    "Testnet, no USD price.";
   kwRenderScan(sum);
   const box=$("kwAssets");box.innerHTML="";
   box.append(
@@ -862,19 +915,20 @@ async function kwRefresh(afterScan){
     kwAssetCard("@","Domains","KAT names owned","…","checking"));
   /* KATLAS + Domains ownership: best-effort indexer reads, honest unknown */
   const mine=new Set(entries.map(e=>e.address));
-  try{const d=await fetchJSON(GATEWAYS[1].base+"/katlas",8000);
+  try{let d;try{d=await fetchJSON(GATEWAYS[1].base+"/katlas",8000)}
+    catch(e1){d=await fetchJSON(GATEWAYS[2].base+"/katlas",8000)}
     const n=(d.plots||[]).filter(p=>mine.has(p.owner)).length;
     box.children[3].querySelector(".r b").textContent=String(n);
     box.children[3].querySelector(".r small").textContent="";
   }catch(e){box.children[3].querySelector(".r b").textContent="unknown";
-    box.children[3].querySelector(".r small").textContent="gateway2 unreachable"}
+    box.children[3].querySelector(".r small").textContent="checking later"}
   try{const d=await fetchJSON(GATEWAYS[0].base+"/domains?limit=1000",8000);
     const n=(d.domains||[]).filter(x=>mine.has(x.owner)).length;
     box.children[4].querySelector(".r b").textContent=String(n);
     box.children[4].querySelector(".r small").textContent="";
   }catch(e){box.children[4].querySelector(".r b").textContent="unknown";
     box.children[4].querySelector(".r small").textContent="gateway unreachable"}
-  kwRenderPending();kwRenderActivity();kwRenderCollect();
+  kwRenderPending();kwRenderActivity();kwRenderCollect();kwRenderPendingHome();
 }
 async function kwRenderActivity(){
   const list=$("kwActList");const acts=mergeActivity(biDatas).slice(0,30);
@@ -914,6 +968,11 @@ function kwRenderCollect(){
     String(x.content_type||x.contentType||""),""));
 }
 function kwPending(){return store.get("kati.pendingSends",[])}
+function kwRenderPendingHome(){const b=$("kwPendingHome");if(!b)return;b.innerHTML="";
+  for(const p of kwPending()){const r=document.createElement("div");r.className="kwRow";
+    r.innerHTML="<span><b>Pending</b><br><small>"+fmtKat(p.amountSat)+" KAT sending…</small></span>";
+    const btn=document.createElement("button");btn.textContent="⚡ Speed up";
+    btn.onclick=()=>kwAccelerate(p);r.appendChild(btn);b.appendChild(r)}}
 function kwRenderPending(){
   const box=$("kwPending");box.innerHTML="";
   for(const p of kwPending()){
@@ -993,13 +1052,17 @@ $("biPwGo").onclick=async()=>{
     /* vault payload: mnemonic + optional BIP39 passphrase, ciphertext only */
     const vault=await KatWallet.vaultEncrypt(
       JSON.stringify({m:biPendingMnemonic,p:biPendingPassphrase||""}),p1);
-    localStorage.setItem(BI_KEY,JSON.stringify(vault));
+    const wallets=kwWallets();
+    const wid="w"+Date.now().toString(36);
+    const wname=($("biName").value.trim()||"Wallet "+(wallets.length+1));
+    wallets.push({id:wid,name:wname,vault});
+    store.set(BI_WALLETS_KEY,wallets);store.set("kati.activeWalletId",wid);
+    try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
     biWallet=new KatWallet.Wallet({mnemonic:biPendingMnemonic,network:"katTest",
       passphrase:biPendingPassphrase||""});
     biPendingMnemonic=null;biPendingPassphrase="";$("biPw1").value=$("biPw2").value="";
     try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
-    const name=$("biName").value.trim();
-    if(name)store.set("kati.accounts",[{name,index:0}]);
+    store.set("kati.accounts",[{name:wname,index:0}]);
     store.set("kati.activeAccount",0);
     banner("Built-in wallet ready — testnet only. Seed is encrypted on this device; your written backup is the only recovery.");
     await biOpenMain();
@@ -1008,7 +1071,7 @@ $("biPwGo").onclick=async()=>{
 $("biUnlockBtn").onclick=()=>biShow("biUnlock");
 $("biUnlockGo").onclick=async()=>{
   try{
-    const vault=JSON.parse(localStorage.getItem(BI_KEY));
+    const vault=kwActiveWallet().vault;
     const raw=await KatWallet.vaultDecrypt(vault,$("biPwUnlock").value);
     let m=raw,pass="";try{const o=JSON.parse(raw);if(o&&o.m){m=o.m;pass=o.p||""}}catch(e){}
     biWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
@@ -1037,6 +1100,22 @@ $("kwRecvBtn").onclick=()=>kwView("kwViewReceive");
 document.querySelectorAll("[data-kwback]").forEach(b=>b.onclick=()=>kwView("kwViewHome"));
 document.querySelectorAll("#kwNav button").forEach(b=>b.onclick=()=>kwView(b.dataset.kwview));
 $("kwAcctBtn").onclick=()=>{
+  const wl=$("kwWalletList");wl.innerHTML="";
+  kwWallets().forEach(w=>{
+    const row=document.createElement("button");row.className="kwCard";
+    const av=document.createElement("span");av.className="kwAva";
+    const m=document.createElement("span");
+    const active=kwActiveWallet()&&kwActiveWallet().id===w.id;
+    m.innerHTML="<b></b><small>"+(active?"current wallet — tap account below":"tap to switch (password unlock)")+"</small>";
+    m.querySelector("b").textContent="⬢ "+w.name+(active?" ✓":"");
+    row.append(av,m);
+    row.onclick=()=>{if(active)return;
+      store.set("kati.activeWalletId",w.id);
+      try{localStorage.removeItem(BI_SCAN_KEY)}catch(e){}
+      biWallet=null;biShow("biUnlock");
+      banner("Switching to "+w.name+" — enter its password.")};
+    wl.appendChild(row);
+  });
   const list=$("kwAcctList");list.innerHTML="";
   kwAccounts().forEach((a,i)=>{
     const row=document.createElement("button");row.className="kwCard";
@@ -1118,6 +1197,78 @@ $("biSendBtn").onclick=async()=>{
   }catch(e){$("biSendNote").textContent="Send failed closed: "+e.message}
 };
 
+
+$("kwClose").onclick=()=>{$("builtInPanel").style.display="none"};
+async function kwListings(){const d=await fetchJSON(GATEWAYS[0].base+"/markets/listings?limit=50",10000);
+  return (d.listings||[]).filter(l=>l.status==="active")}
+function kwListingRow(l,paySat){
+  const q=listingQuote(l,paySat);const row=document.createElement("div");row.className="kwCard";
+  const m=document.createElement("span");
+  const b=document.createElement("b");
+  b.textContent=(l.assetType==="rune"?"KatRune ":"Katordinal ")+String(l.assetId||"").slice(0,18)+"…";
+  const sm=document.createElement("small");
+  sm.textContent=q?("Price "+fmtKat(q.priceSat)+" KAT + fee "+fmtKat(q.feeSat)+
+    " = "+fmtKat(q.totalSat)+" KAT"):"price unknown";
+  m.append(b,document.createElement("br"),sm);
+  const btn=document.createElement("button");
+  btn.textContent=q&&paySat!=null?(q.affordable?"Buy":"Need "+fmtKat(q.totalSat)+" KAT"):"Buy";
+  btn.disabled=!(q&&(paySat==null||q.affordable));
+  btn.onclick=()=>kwBuyListing(l);
+  row.append(m,btn);return row}
+async function kwRenderMarket(boxId,paySat){
+  const box=$(boxId);box.innerHTML="<p><small>Loading listings…</small></p>";
+  try{const ls=await kwListings();
+    box.innerHTML=ls.length?"":"<p><small>No active listings right now — nothing to buy/swap into. No fake liquidity.</small></p>";
+    ls.slice(0,20).forEach(l=>box.appendChild(kwListingRow(l,paySat)));
+  }catch(e){box.innerHTML="<p><small>Market unreachable — try Refresh. Nothing faked.</small></p>"}}
+async function kwBuyListing(l){
+  /* Seller PSBT is hidden by gateway1 list API (sellerSigPresent only), so a
+   * real settlement needs the listing PSBT endpoint. Fail closed, never fake. */
+  if(!l.psbt&&!l.psbtBase64)
+    return banner("Buy blocked: gateway listing has no seller PSBT exposed yet (gateway1 window). No funds moved.",true);
+  if(current&&currentVerdict!=="verified")
+    return banner("Buy blocked: this name is not VERIFIED. Buy from Home or a VERIFIED site.",true);
+  const q=listingQuote(l,null);
+  if(!confirm("Buy for "+fmtKat(q.totalSat)+" testnet KAT total?"))return;
+  try{
+    const addrs=[];const seenA=new Set();
+    for(const e of[...kwAddrs(),...kwFoundEntries()])
+      if(!seenA.has(e.address)){seenA.add(e.address);addrs.push(e)}
+    let utxos=[];const protectedSet=new Set();
+    for(const e of addrs){const d=await biFetchAddress(e.address);
+      for(const u of (d.utxos||[])){
+        const rec={txid:u.txid,vout:u.vout,value:u.valueSat??u.value,address:e.address,type:e.type,path:e.path};
+        if(u.protected||u.spendable===false)protectedSet.add(u.txid+":"+u.vout);else utxos.push(rec)}}
+    const built=biWallet.buildBuyPsbt({listing:l,utxos,protectedSet,
+      feeAddress:l.feeRecipient,feeBps:l.feeBps||150,feeRateSatVb:1});
+    const fin=KatWallet.finalizePsbt(built.psbt);
+    const res=await kwBroadcast(KatWallet.bytesToHex(fin.tx));
+    banner(res.ok?"Bought ✓ txid "+(res.txid||fin.txid):"Buy broadcast refused ("+res.status+") — no funds moved.",!res.ok);
+    if(res.ok)kwRefresh();
+  }catch(e){banner("Buy failed closed: "+e.message,true)}}
+$("kwBuyBtn").onclick=()=>{kwView("kwViewBuy");kwRenderMarket("kwBuyList",null)};
+$("kwSwapBtn").onclick=()=>{kwView("kwViewSwap");
+  kwRenderMarket("kwSwapList",parseKatAmount($("kwSwapAmt").value))};
+$("kwSwapAmt").addEventListener("input",()=>{
+  const sat=parseKatAmount($("kwSwapAmt").value);
+  $("kwSwapQuote").textContent=sat?("You pay "+fmtKat(sat)+" KAT — listings at or under this are enabled below."):"";
+  kwRenderMarket("kwSwapList",sat)});
+$("kwFaucetBtn").onclick=async()=>{
+  const addr=kwAddrs()[0].address;
+  $("kwFaucetNote").textContent="Claiming testnet KAT for "+addr.slice(0,14)+"…";
+  try{const r=await fetch(GATEWAYS[0].base+"/faucet/claim",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify({address:addr})});
+    const d=await r.json().catch(()=>({}));
+    $("kwFaucetNote").textContent=r.ok?("Faucet sent ✓ "+(d.txid||"")+" — Refresh in a minute.")
+      :"Faucet refused ("+r.status+(d.error?": "+d.error:"")+") — cooldown/cap, or claim in the portal. Address copied.";
+    if(!r.ok)kwCopy(addr);
+  }catch(e){$("kwFaucetNote").textContent="Faucet unreachable — address copied, claim in the portal.";kwCopy(addr)}
+  setTimeout(()=>kwRefresh(),4000)};
+$("kwImportAnother").onclick=()=>{biWallet=null;biShow("biImport");
+  banner("Import another wallet — your existing wallet(s) stay saved on this device.")};
+$("kwCreateAnother").onclick=()=>{biWallet=null;biShow("biCreate");
+  $("biWords").style.display="none";$("biConfirm").style.display="none";
+  banner("Create another wallet — existing wallet(s) stay saved.")};
 
 START.forEach(([name,desc])=>{const b=document.createElement("button");
   b.className="tile";const t=document.createElement("b");t.textContent=name;
