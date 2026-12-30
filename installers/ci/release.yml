@@ -1,0 +1,51 @@
+# KATINET installer release workflow.
+# Lives in installers/ci/ until the repo grants the GitHub App workflows
+# permission; then move to .github/workflows/release.yml unchanged.
+# Required secrets: KATINET_KEYSTORE_B64 (base64 release keystore),
+# KATINET_KEYSTORE_PASS (two lines: store pass, key pass).
+name: KATINET installers release
+on:
+  push:
+    tags: ["v*-testnet"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mingw-w64 python3-pil
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-34" "build-tools;34.0.0"
+      - name: Build installers
+        env:
+          KATINET_KEYSTORE: ${{ runner.temp }}/katinet.keystore
+          KATINET_KEYSTORE_PASS_FILE: ${{ runner.temp }}/katinet.pass
+        run: |
+          echo "${{ secrets.KATINET_KEYSTORE_B64 }}" | base64 -d > "$KATINET_KEYSTORE"
+          printf '%s\n' "${{ secrets.KATINET_KEYSTORE_PASS }}" > "$KATINET_KEYSTORE_PASS_FILE"
+          ANDROID_SDK="$ANDROID_SDK_ROOT" python3 installers/build.py \
+            --out dist --build build-tmp
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/KATINET-Setup-*.exe
+            dist/katinet_*_arm64.deb
+            dist/katinet-pi-*.tar.gz
+            dist/KATINET-*.apk
+            dist/SHA256SUMS.txt
+          body: |
+            KATINET packaged builds (testnet). Verify SHA256SUMS.txt before
+            running. Windows build is unsigned (SmartScreen may warn).
+            See docs/INSTALLERS.md.

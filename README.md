@@ -77,6 +77,17 @@ stay closed Ivan gates — joining opens none of them.
 - Tests: `node tests/test-kati.js` (parser, record shapes, cross-check
   verdicts, CSP/sandbox posture, banned-pattern scan).
 
+## Installers (2026-12-29)
+Official packaged builds, browser-CD style: **Windows**
+`KATINET-Setup-0.1.0.exe` (unsigned — SmartScreen may warn, verify the
+SHA-256), **Raspberry Pi** `katinet_0.1.0_arm64.deb` /
+`katinet-pi-0.1.0.tar.gz`, **Android** `KATINET-0.1.0.apk` (signed
+sideload, INTERNET permission only). Each serves the app on
+127.0.0.1 and proxies only the three fixed gateways; cross-check +
+witness verification unchanged. Downloads, checksums, install steps and
+the periodic release process: [docs/INSTALLERS.md](docs/INSTALLERS.md).
+Source: `installers/` (`python3 installers/build.py`).
+
 ## Roadmap
 v0 single-file → v1 PWA (shell-only cache) → v2 Chromium extension (omnibox
 `kati`, solves CORS, real "type .kat in my normal browser") → v3 desktop
