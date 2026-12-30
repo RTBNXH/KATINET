@@ -339,4 +339,13 @@ for (const x of ["Load unpacked","Pack extension","Developer mode","My extension
   "Standalone extension wallet"])
   { assert.ok(html.includes(x), "missing mgr " + x); n++; }
 
+
+/* dropdown (Ivan screenshot 2): No access needed, pin + three-dot, Manage bottom */
+let ps = KatExt.extSetFlag(ls,"local-my-tool","pinned",true);
+eq(ps.installed["local-my-tool"].pinned,true);
+eq(KatExt.sanitizeExtState(ps).installed["local-my-tool"].pinned,true);
+for (const x of ["No access needed","Manage Extensions","extPinnedBar","Pin to toolbar",
+  "More actions for","📌","⋮"])
+  { assert.ok(html.includes(x), "missing dropdown " + x); n++; }
+
 console.log("KATI tests PASS", n + "/" + n);

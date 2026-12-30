@@ -53,7 +53,7 @@ function sanitizeExtState(raw){
     out.installed[id]={version:typeof rec.version==="string"&&/^\d+(\.\d+){0,3}$/.test(rec.version)?rec.version:entry.version,
       enabled:rec.enabled===true,permissions:perms,
       installedAt:typeof rec.installedAt==="number"?rec.installedAt:0,
-      allowPrivate:rec.allowPrivate===true,allowSearch:rec.allowSearch===true,
+      allowPrivate:rec.allowPrivate===true,allowSearch:rec.allowSearch===true,pinned:rec.pinned===true,
       updateVersion:typeof rec.updateVersion==="string"&&/^\d+(\.\d+){0,3}$/.test(rec.updateVersion)?rec.updateVersion:null};
   }
   return out;
@@ -90,7 +90,7 @@ function extRemove(state,id){
 }
 function extSetFlag(state,id,flag,value){
   const s=sanitizeExtState(state);
-  if(!s.installed[id]||!["allowPrivate","allowSearch"].includes(flag))return null;
+  if(!s.installed[id]||!["allowPrivate","allowSearch","pinned"].includes(flag))return null;
   s.installed[id][flag]=value===true; return s;
 }
 function extRevokePermission(state,id,perm){

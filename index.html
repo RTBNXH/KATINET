@@ -93,6 +93,15 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 #extMenu{position:fixed;top:54px;right:10px;z-index:90;width:min(340px,94vw);background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);display:none}
 #extMenu h4{margin:2px 0 8px}#extMenu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;padding:9px 6px;border-radius:10px}
 #extMenu .mi:hover{background:#1a1a28}#extMenu hr{border:0;border-top:1px solid #26263a;margin:8px 0}
+#extMenu .sec{color:var(--mute);font-size:12px;font-weight:700;letter-spacing:.4px;margin:10px 2px 4px}
+#extMenu .row2{display:flex;align-items:center;gap:4px}
+#extMenu .row2 .mi{flex:1}
+#extMenu .pin,#extMenu .dots3{background:transparent;border:0;color:var(--mute);padding:7px 8px;border-radius:8px;font-size:15px}
+#extMenu .pin.on{color:var(--cyan)}#extMenu .pin:hover,#extMenu .dots3:hover{background:#1a1a28;color:var(--ink)}
+#extMenu .sub2{margin:0 0 6px 46px;display:none}
+#extMenu .sub2 button{display:block;width:100%;text-align:left;background:transparent;border:0;padding:7px 8px;border-radius:8px;color:var(--ink)}
+#extMenu .sub2 button:hover{background:#1a1a28}
+.pinBtn{border-color:#33334a}.pinBtn .extIcon{width:22px;height:22px;font-size:12px;margin:0;border-width:1px}
 #extManager{position:fixed;inset:0;z-index:70;background:#0a0a12;display:none;overflow:auto}
 #extManager .top{display:flex;gap:12px;align-items:center;padding:14px 20px;border-bottom:1px solid #26263a;flex-wrap:wrap;position:sticky;top:0;background:#0a0a12}
 #extManager .top h2{margin:0;font-size:20px}#extManager .top input[type=search]{flex:1;min-width:180px;max-width:460px;margin-left:auto;background:#000;color:var(--ink);border:1px solid #33334a;border-radius:99px;padding:9px 16px}
@@ -190,10 +199,12 @@ Inside KATINET you never need this — the native extension above is the way.</s
 </div>
 
 <div id="extMenu" role="menu" aria-label="Extensions menu">
- <h4>🧩 Extensions</h4><div id="extMenuList"></div><hr>
- <button class="mi" id="extMenuManage">⚙ Manage extensions</button>
- <button class="mi" id="extMenuGet">＋ Get more extensions</button>
+ <h4>Extensions</h4>
+ <div class="sec">No access needed</div>
+ <div id="extMenuList"></div><hr>
+ <button class="mi" id="extMenuManage">⚙ Manage Extensions</button>
 </div>
+<span id="extPinnedBar" style="display:contents"></span>
 
 <div id="extManager" aria-label="Extensions manager">
  <div class="top"><span class="extIcon" aria-hidden="true">🧩</span><h2>Extensions</h2>
@@ -978,13 +989,49 @@ function renderExtensions(){
   /* dropdown menu: installed plugins + Manage */
   const menu=$("extMenuList");if(menu){menu.innerHTML="";
     const installed=KatExt.extAllEntries(s).filter(e=>s.installed[e.id]);
-    if(!installed.length)menu.innerHTML="<p><small>No extensions installed yet. Manage extensions → Get more, or Developer mode → Load unpacked.</small></p>";
-    installed.forEach(e=>{const b=document.createElement("button");b.className="mi";
+    if(!installed.length)menu.innerHTML="<p><small>No extensions installed yet. Manage Extensions → Get more extensions, or Developer mode → Load unpacked.</small></p>";
+    installed.forEach(e=>{const rec=s.installed[e.id];
+      const row=document.createElement("div");row.className="row2";
+      const b=document.createElement("button");b.className="mi";
       b.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
       b.querySelector(".extIcon").textContent=e.icon;
-      b.appendChild(document.createTextNode(e.name+
-        (s.installed[e.id].enabled?"":" (disabled)")));
-      b.onclick=()=>extOpenRuntime(e.id);menu.appendChild(b)});
+      b.appendChild(document.createTextNode(e.name+(rec.enabled?"":" (disabled)")));
+      b.onclick=()=>extOpenRuntime(e.id);
+      const pin=document.createElement("button");
+      pin.className="pin"+(rec.pinned?" on":"");pin.textContent="📌";
+      pin.title=rec.pinned?"Unpin from toolbar":"Pin to toolbar";
+      pin.setAttribute("aria-label",(rec.pinned?"Unpin ":"Pin ")+e.name);
+      pin.onclick=()=>{const ns=KatExt.extSetFlag(extState(),e.id,"pinned",!rec.pinned);
+        if(ns){extSave(ns);banner(e.name+(rec.pinned?" unpinned.":" pinned to toolbar 📌"))}};
+      const dots=document.createElement("button");dots.className="dots3";
+      dots.textContent="⋮";dots.title="More actions";
+      dots.setAttribute("aria-label","More actions for "+e.name);
+      const sub=document.createElement("div");sub.className="sub2";
+      const act=(label,fn)=>{const x=document.createElement("button");
+        x.textContent=label;x.onclick=fn;sub.appendChild(x)};
+      act("Open",()=>extOpenRuntime(e.id));
+      act(rec.enabled?"Disable":"Enable",()=>{
+        const ns=KatExt.extSetEnabled(extState(),e.id,!rec.enabled);
+        if(ns)extSave(ns)});
+      act("Details",()=>{openExtManager("mine")});
+      act("Remove",async()=>{const ok=await extPermPrompt("Remove "+e.name+"?",
+        "This deletes its install record and permissions on this device. Your wallets and funds are not touched.",[]);
+        if(!ok)return;const ns=KatExt.extRemove(extState(),e.id);
+        if(ns){extSave(ns);banner(e.name+" removed from KATINET.")}});
+      dots.onclick=()=>{sub.style.display=sub.style.display==="block"?"none":"block"};
+      row.append(b,pin,dots);menu.append(row,sub)});
+  }
+  /* pinned extensions get their own toolbar button */
+  const bar=$("extPinnedBar");
+  if(bar){bar.innerHTML="";
+    KatExt.extAllEntries(s).filter(e=>s.installed[e.id]&&s.installed[e.id].pinned&&s.installed[e.id].enabled)
+    .forEach(e=>{const b=document.createElement("button");b.className="pinBtn";
+      b.title=e.name+" (pinned extension)";
+      b.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
+      b.querySelector(".extIcon").textContent=e.icon;
+      b.onclick=()=>extOpenRuntime(e.id);bar.appendChild(b)});
+    const hdr=document.querySelector("header");
+    if(hdr&&bar.parentElement!==hdr)hdr.appendChild(bar);
   }
   /* manager */
   const dev=s.devMode;
@@ -1140,7 +1187,6 @@ $("walletManage").onclick=()=>openExtManager("mine");
 $("extBtn").onclick=()=>{const p=$("extMenu");
   p.style.display=p.style.display==="block"?"none":"block";renderExtensions()};
 $("extMenuManage").onclick=()=>openExtManager("mine");
-$("extMenuGet").onclick=()=>openExtManager("get");
 $("extMgrClose").onclick=()=>{$("extManager").style.display="none"};
 document.querySelectorAll("[data-extview]").forEach(b=>
   b.onclick=()=>{extView=b.dataset.extview;renderExtensions()});
