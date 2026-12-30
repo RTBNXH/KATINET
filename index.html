@@ -700,6 +700,8 @@ function injectCSP(html){
 /* Site wallet bridge: sandboxed KAT sites get window.katordinals via
    postMessage to the shell. Site never sees keys/seed/vault; shell prompts
    user to choose Web Wallet or Extension Wallet and approve each connect. */
+const DEEP_LINK_SITES=["katex.exchange","katexswap.exchange"];
+function deepLinkSite(search){try{const v=new URLSearchParams(search||"").get("open");return DEEP_LINK_SITES.includes(v)?v:null}catch(e){return null}}
 const SITE_WALLET_METHODS=["requestAccounts","getAccounts","getBalance","disconnect","requestSign","getLiveData"];
 function validateSiteMessage(data,nonce){
   if(!data||typeof data!=="object"||data.katinetSite!==1)return{ok:false};
@@ -931,7 +933,7 @@ function nodeFmtBytes(n){
 }
 
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,siteDoc,siteBridgeScript,validateSiteMessage,SITE_WALLET_METHODS,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,siteDoc,siteBridgeScript,validateSiteMessage,SITE_WALLET_METHODS,deepLinkSite,DEEP_LINK_SITES,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
 }
 
 /* ---- browser shell ---- */
@@ -1321,6 +1323,10 @@ window.addEventListener("message",async e=>{
     openWalletPanel(siteConnected.which);
     if(siteConnected.which==="web"&&typeof biWallet!=="undefined"&&biWallet){
       kwView("kwViewSend");$("biAmt").value=v.params.amount;$("biTo").value=v.params.to;
+    }
+    if(siteConnected.which==="ext"&&typeof ewWallet!=="undefined"&&ewWallet&&typeof ewView==="function"){
+      ewView("ewViewSend");$("ewAmt").value=v.params.amount;$("ewTo").value=v.params.to;
+      $("ewAmt").dispatchEvent(new Event("input"));
     }
     banner("Review the send in your wallet. Nothing is signed until you confirm.");
     return siteReply(v.id,true,{reviewOpened:true});
@@ -1813,7 +1819,8 @@ $("ewUnlockBtn").onclick=async()=>{
     ewAddrType="p2tr"; /* launch Taproot */
     $("ewPwUnlock").value="";ewShow("ewMain");await ewRender();
   }catch(e){banner("Unlock failed — wrong password.",true)}};
-$("ewLockBtn").onclick=()=>{ewWallet=null;walletConnected=null;refreshWallet();
+$("ewLockBtn").onclick=()=>{ewWallet=null;walletConnected=null;
+  if(siteConnected&&siteConnected.which==="ext")siteConnected=null;sitePending=null;refreshWallet();
   ewRefreshHome();banner("Extension wallet locked.")};
 $("ewRefreshBtn").onclick=()=>ewRender();
 $("ewSendGo").onclick=async()=>{
@@ -2629,6 +2636,7 @@ START.forEach(([name,desc])=>{const b=document.createElement("button");
   const s=document.createElement("span");s.textContent=desc;
   b.append(t,s);b.onclick=()=>navigate(name);$("tiles").appendChild(b);});
 renderHist();refreshWallet();
+const _deep=deepLinkSite(location.search);if(_deep)navigate(_deep);
 Promise.all(GATEWAYS.map(g=>fetchJSON(g.base+"/status").then(s=>g.id+" h"+s.height+" peers"+s.peers).catch(()=>g.id+" unreachable")))
  .then(parts=>$("gwline").textContent="Gateways: "+parts.join(" · "));
 }

@@ -240,8 +240,15 @@ KatRunes (KILLAH `2512:1`, USD `2678:1`) and real listings, collection
 launchpad (100 KAT testnet fee, payment fail-closed until Ivan designates
 the fee recipient), normal inscribing with multi-format uploads and optional
 65 KB compression. Wallet connect: Web Wallet or Extension Wallet direct
-(no double chooser), Desktop/Pi/Portable pairing, TV watch-only; session
-stays connected while page + wallet stay open. Live data reaches the
+(no double chooser), TV watch-only; session stays connected while page +
+wallet stay open and ends on close/lock (both wallets). Desktop/Portable
+pairing is watch-only: KAT Portable v48 Assets → OPEN KATEX deep-links here
+(`?open=katex.exchange`, allowlisted) and PAIR WATCH-ONLY copies the tkat1
+address only — no seed/keys, nothing signs from Portable; signing stays in
+the unlocked KATINET Web/Extension wallet, and a site `requestSign` only
+opens that wallet's prefilled review (plain KAT, protected UTXOs excluded,
+non-KAT fail-closed). Pi uses the same in-KATINET extension wallet
+(docs/PI-EXTENSION.md). Live data reaches the
 sandboxed site through the KATINET shell bridge (`getLiveData`, allowlisted
 read-only gateway endpoints) — site CSP stays `connect-src 'none'`.
 Settlement is honestly fail-closed in-page until verified seller PSBT / a

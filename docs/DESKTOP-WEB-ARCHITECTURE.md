@@ -58,3 +58,6 @@ consent-gated in the shared UI, caps, safe eject, portable node data).
 The Tauri v2 shell in `src-tauri/` is the native desktop target going
 forward; building it requires the Rust/Tauri toolchain and Ivan's device
 proof. Android has no `katd` yet and reports unavailable honestly.
+
+## KATEX wallet pairing (2026-12-30)
+KAT Portable v48 Assets → OPEN KATEX opens KATINET at `?open=katex.exchange` (allowlisted deep-link: katex.exchange / katexswap.exchange only); PAIR WATCH-ONLY copies the tkat1 address only. No seed/keys leave Portable and Portable never signs for a site. Signing stays in the unlocked KATINET Web/Extension wallet (desktop Tauri shell uses the same UI); a site `requestSign` only opens the prefilled review, plain KAT only, protected UTXOs excluded, non-KAT fail-closed. Closing the page or locking either wallet ends the site session.

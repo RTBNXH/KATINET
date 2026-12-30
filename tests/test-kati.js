@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, siteDoc, validateSiteMessage, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, siteDoc, validateSiteMessage, deepLinkSite, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -564,4 +564,10 @@ assert.ok(!html.includes('showHomeKeepBadge();biRefreshHome()'),
 for (const x of ["extRemoveAll","Remove ALL extensions","already clean"])
   { assert.ok(html.includes(x), "missing clean-slate " + x); n++; }
 
+eq(deepLinkSite("?open=katex.exchange"),"katex.exchange");
+eq(deepLinkSite("?open=katexswap.exchange"),"katexswap.exchange");
+eq(deepLinkSite("?open=evil.example"),null);
+eq(deepLinkSite(""),null);
+for (const x of ["siteConnected.which===\"ext\")siteConnected=null","ewView(\"ewViewSend\")"])
+  { assert.ok(html.includes(x), "missing session/prefill " + x); n++; }
 console.log("KATI tests PASS", n + "/" + n);

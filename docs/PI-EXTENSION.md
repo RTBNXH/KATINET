@@ -30,3 +30,6 @@ wallet vaults are not deleted by removing an extension entry.
 
 Never paste your seed into chat or any website — only into the wallet's
 own create/import screen on your device.
+
+## KATEX / Portable pairing
+Open KATEX inside KATINET (`katex.exchange`, or the Portable v48 OPEN KATEX deep-link `?open=katex.exchange`) and connect this extension wallet or the Web Wallet. Session ends when the page closes or the wallet locks. Portable/Desktop pairing is watch-only (tkat1 address copy) — signing never leaves the unlocked wallet on this device.
