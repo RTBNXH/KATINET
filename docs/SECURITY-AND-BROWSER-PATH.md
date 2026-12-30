@@ -94,7 +94,7 @@ or install a new-tab-override extension. We say so in-product.
 **Search — ours is a KAT-namespace search, not a web search.** Typing a
 name resolves it through the gateways; search fallback queries the
 gateway domain index and only returns claimable KAT names (`.kat`,
-`.exchange`, `.kom`, … 24 namespaces). No Google, no traditional DNS
+`.exchange`, `.kom`, … 30 namespaces). No Google, no traditional DNS
 fallback, by Ivan's rule. Path to a real KAT search engine:
 1. Now: name search + live lists (KatRunes, listings, inscriptions).
 2. Next: gateway indexer search endpoint (names, inscriptions, runes,

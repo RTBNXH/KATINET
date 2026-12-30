@@ -9,7 +9,8 @@ KATINET is a browser for KAT dot-domains. Type `something.kat`,
 `something.nexthustle`, `something.kom`, `something.exchange` (KAT testnet registry namespaces:
 `.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise
 .hiphop .rap .rnb .music .video .movie .sexy .kati .katinet .katinternet
-.audio .cooperation .katordi .k .r .exchange` — 24 namespaces; `.rnb` is R&B,
+.audio .cooperation .katordi .k .r .exchange .wiki .info .news
+.broadcast .newspaper .dictionary` — 30 namespaces; `.rnb` is R&B,
 `.r&b` is invalid (`&` is not a label character) and is rejected with a
 hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
@@ -60,7 +61,7 @@ stay closed Ivan gates — joining opens none of them.
   KatRune; that was **not approved and is not in this build**.
 
 ## How it works
-1. Address bar: any claimable name in all 24 namespaces (`name.kat`, `name.exchange`,
+1. Address bar: any claimable name in all 30 namespaces (`name.kat`, `name.exchange`,
    `name.hiphop`, `kati://name.nexthustle`, `www.name.kat`) opens full-screen.
    The **only traditional domain allowed is Ivan's `8ie8ieengine.xyz`**
    (`www.` normalizes to the apex; subdomains are internal services and do
@@ -213,6 +214,7 @@ Wallet — the user chooses which to open.
   labels in panel, guide, and README: testnet coins no value, Phase 2
   mainnet NO-GO, Block 1/premine/public node source closed. No external
   links added — address-bar lock and CSP unchanged.
+- 2026-12-30: knowledge/media namespaces added (Ivan): `.wiki .info .news .broadcast .newspaper .dictionary` — 30 namespaces total. Encyclopedia/reference publishing is **KATIPEDIA** (our name, not Wikipedia); `.news/.broadcast/.newspaper` for news, broadcasting and papers. Claim in portal/Forge, publish a site, open in KATINET. Registry-only, not ICANN/DNS; gateway claim/index support must enable the same six before claims resolve everywhere.
 - 2026-12-29: K token icon replaced with the transparent KAT emblem everywhere the main KAT token is represented (wallet/extension/asset cards); `.exchange` added as 24th KAT testnet registry namespace (address bar + claim, honest not-ICANN/DNS); marketplace/swap labeled not a full DEX, no USD/penny valuation shown.
 
 ## Pi performance (2026-12-30)

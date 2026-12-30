@@ -39,7 +39,13 @@ eq(parseAddress("alice.r&b").kind, "blocked");
 for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
   "katinet","katinternet","audio","cooperation","katordi","k","r"])
   eq(parseAddress("alice." + tld).kind, "name", tld);
-eq(TLDS.length, 24); eq(new Set(TLDS).size, 24); eq(TLDS.includes("exchange"), true);
+eq(TLDS.length, 30); eq(new Set(TLDS).size, 30); eq(TLDS.includes("exchange"), true);
+// Ivan 2026-12-30 knowledge/media batch: encyclopedia/info/news/broadcast/paper/dictionary publishing
+for (const tld of ["wiki","info","news","broadcast","newspaper","dictionary"]) {
+  eq(parseAddress("katipedia." + tld).kind, "name", tld);
+  eq(parseAddress("www.rtbnxh." + tld).name, "rtbnxh." + tld, tld);
+  eq(parseAddress("kati://rtbnxh." + tld + "/today").name, "rtbnxh." + tld, tld);
+}
 eq(tldDisplay("rnb"), ".rnb (R&B)");
 eq(parseAddress("alice.r&b").hint.includes(".rnb"), true);
 eq(parseAddress("hello world").kind, "search");
@@ -494,7 +500,7 @@ eq(parseAddress("alice.exchange").kind, "name");
 eq(parseAddress("alice.exchange").tld, "exchange");
 eq(parseAddress("www.alice.exchange").name, "alice.exchange");
 eq(parseAddress("kati://alice.exchange/store").name, "alice.exchange");
-for (const x of ["all 24 namespaces", "name.exchange", "not ICANN, not DNS",
+for (const x of ["all 30 namespaces", "name.exchange", "not ICANN, not DNS",
   "does not register an ICANN/DNS .exchange domain",
   "claims a KAT testnet registry name only",
   "Marketplace listings (not a full DEX)", "not a full DEX",
@@ -517,7 +523,7 @@ assert.ok(!/full DEX(?! \(no AMM)/.test(html.replace(/not a full DEX/gi,"")),
 assert.ok(!/\$0\.01|penny (price|value) of|1 KAT =/.test(html),
   "penny valuation figure shown"); n++;
 const readme2 = fs.readFileSync(__dirname + "/../README.md", "utf8");
-for (const x of ["24 namespaces", ".exchange", "not a full DEX",
+for (const x of ["30 namespaces", ".exchange", ".wiki", ".news", "not a full DEX",
   "No USD/penny valuation", "transparent KAT emblem"])
   { assert.ok(readme2.includes(x), "README missing " + x); n++; }
 

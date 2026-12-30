@@ -169,8 +169,8 @@ html.perfHidden *,html.perfHidden *::before,html.perfHidden *::after{animation-p
 <main id="homeView">
 <div class="katEmblem hero" role="img" aria-label="KAT emblem"></div>
 <h1>KATI<i>NET</i></h1>
-<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 24 namespaces, incl. .exchange) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
-<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>: a name.exchange here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain, and it resolves only inside KATINET / KAT gateways / the portal.
+<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 30 namespaces, incl. .exchange, .wiki, .info, .news, .broadcast, .newspaper, .dictionary) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
+<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>, <b>.wiki</b>, <b>.info</b> and <b>.news</b>: a name.wiki / name.news here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain (or any ICANN/DNS domain), and it resolves only inside KATINET / KAT gateways / the portal. <b>.wiki .info .dictionary</b> are for encyclopedia / reference publishing (ours is <b>KATIPEDIA</b>), <b>.news .broadcast .newspaper</b> for news, broadcasting and papers — claim a name in the portal/Forge, publish your site, people open it here.
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <div class="tiles" id="tiles"></div>
 <details style="margin-top:12px"><summary><small>Make KATINET your new-tab / homepage</small></summary>
@@ -619,7 +619,8 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 /* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
 const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals",
  "hiphop","rap","rnb","music","video","movie","sexy","kati","katinet","katinternet",
- "audio","cooperation","katordi","k","r","exchange"]; /* Ivan 2026-12-29 batch + .exchange; 24 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange) */
+ "audio","cooperation","katordi","k","r","exchange",
+ "wiki","info","news","broadcast","newspaper","dictionary"]; /* Ivan 2026-12-29 batch + .exchange + 2026-12-30 knowledge/media batch (.wiki/.info/.news/.broadcast/.newspaper/.dictionary for encyclopedia, news, broadcasting, papers, dictionary publishing); 30 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange/.wiki/.info/.news) */
 const TLD_DISPLAY={rnb:".rnb (R&B)",nexthustle:".NextHustle"};
 const tldDisplay=t=>TLD_DISPLAY[t]||("."+t);
 const GATEWAYS=[
