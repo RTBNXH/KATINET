@@ -6,10 +6,10 @@ multi-year; deploy only after his confirmation — this repo does not claim the
 domain is live until then).
 
 KATINET is a browser for KAT dot-domains. Type `something.kat`,
-`something.nexthustle`, `something.kom` (live testnet registry TLDs:
+`something.nexthustle`, `something.kom`, `something.exchange` (KAT testnet registry namespaces:
 `.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise
 .hiphop .rap .rnb .music .video .movie .sexy .kati .katinet .katinternet
-.audio .cooperation .katordi .k .r` — 23 namespaces; `.rnb` is R&B,
+.audio .cooperation .katordi .k .r .exchange` — 24 namespaces; `.rnb` is R&B,
 `.r&b` is invalid (`&` is not a label character) and is rejected with a
 hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
@@ -40,13 +40,27 @@ stay closed Ivan gates — joining opens none of them.
 ## Honest scope
 - KAT TLDs are a **KAT testnet registry — not ICANN, not DNS**. They resolve
   inside KATINET / KAT gateways / the portal, not in Chrome/Safari directly.
+  That includes **`.exchange`** (added 2026-12-29, 24th namespace): a
+  `name.exchange` here is a KAT registry name only — claiming it in the
+  portal/Forge does **not** register an ICANN/DNS `.exchange` domain, and
+  KATINET never falls back to ICANN DNS for it. Claim/resolution still go
+  through the KAT gateways/portal registry, so a gateway that has not
+  enabled `.exchange` claims yet can still refuse or 404 a claim there.
+- **Marketplace/swap is not a full DEX**: Buy/Swap show marketplace listings
+  at seller prices only — no AMM, order book, or liquidity pool, and no fake
+  liquidity. **No USD/penny valuation is shown**: testnet KAT has no market
+  price, so no penny reference is presented as a price or valuation.
+- **KAT token icon = transparent KAT emblem** everywhere the main KAT token
+  is represented (Web Wallet + extension wallet balance, Send/Buy/Swap,
+  receive payment card, KAT asset card, KAT-wallet extension icon) — the
+  old plain "K" letter disc is gone; other assets keep their own marks.
 - Testnet only. Mainnet, Block 1, and the premine are separate Ivan gates,
   unchanged by this repo.
 - No token. An earlier uploaded draft simulated a "KATI•INTERNET•COIN"
   KatRune; that was **not approved and is not in this build**.
 
 ## How it works
-1. Address bar: any claimable name in all 23 namespaces (`name.kat`,
+1. Address bar: any claimable name in all 24 namespaces (`name.kat`, `name.exchange`,
    `name.hiphop`, `kati://name.nexthustle`, `www.name.kat`) opens full-screen.
    The **only traditional domain allowed is Ivan's `8ie8ieengine.xyz`**
    (`www.` normalizes to the apex; subdomains are internal services and do
@@ -190,3 +204,4 @@ Wallet — the user chooses which to open.
   labels in panel, guide, and README: testnet coins no value, Phase 2
   mainnet NO-GO, Block 1/premine/public node source closed. No external
   links added — address-bar lock and CSP unchanged.
+- 2026-12-29: K token icon replaced with the transparent KAT emblem everywhere the main KAT token is represented (wallet/extension/asset cards); `.exchange` added as 24th KAT testnet registry namespace (address bar + claim, honest not-ICANN/DNS); marketplace/swap labeled not a full DEX, no USD/penny valuation shown.

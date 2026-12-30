@@ -48,7 +48,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 .kwActions button:disabled{background:#23232f;color:#777}
 .kwActions span{display:block;font-size:12px;margin-top:5px;color:var(--ink)}
 .kwCard{background:#14141f;border:1px solid #26263a;border-radius:16px;padding:13px 14px;margin:9px 0;display:flex;align-items:center;gap:12px;width:100%;text-align:left}
-.kwIco{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;background:#000;border:2px solid var(--red);color:var(--cyan)}
+.kwIco{width:36px;height:36px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;background:#000;border:2px solid var(--red);color:var(--cyan)}.kwIco.katToken,.extIcon.katToken,.mgrCard .ic.katToken{background:var(--kat-emblem) center/contain no-repeat;border-color:transparent;color:transparent}.katEmblem.bal{width:32px;height:32px;display:inline-block;vertical-align:-6px;margin-right:6px}.katEmblem.inline{width:24px;height:24px;display:inline-block;vertical-align:-5px;margin-right:6px}
 .kwCard b{display:block}.kwCard small{color:var(--mute)}
 .kwCard .r{margin-left:auto;text-align:right}.kwCard .r b{color:var(--ink)}
 .kwNav{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid #26263a;margin-top:14px;padding-top:8px;text-align:center}
@@ -143,7 +143,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <span class="katEmblem hd" role="img" aria-label="KAT emblem" title="KAT — Killah Audio Tools"></span>
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
 <button id="reload" title="Reload">⟳</button><button id="home" title="Home">⌂</button>
-<input id="addr" placeholder="name.kat  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
+<input id="addr" placeholder="name.kat  ·  name.exchange  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
 <button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="inspectBtn">Inspect</button>
@@ -152,8 +152,8 @@ small{color:var(--mute)}h1{letter-spacing:2px}.katEmblem{background:var(--kat-em
 <main id="homeView">
 <div class="katEmblem hero" role="img" aria-label="KAT emblem"></div>
 <h1>KATI<i>NET</i></h1>
-<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 23 namespaces) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
-<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b>
+<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 24 namespaces, incl. .exchange) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
+<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>: a name.exchange here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain, and it resolves only inside KATINET / KAT gateways / the portal.
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <div class="tiles" id="tiles"></div>
 <button class="tile" id="joinTile" style="margin-top:12px"><b>Join Network</b><span>Join the KAT testnet: light wallet, full testnet node, or witness gateway. Testnet coins have no value; mainnet is NO-GO.</span></button>
@@ -194,7 +194,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
     <div class="kwSeg" role="group" aria-label="Address type">
      <button data-ewaddr="p2tr" class="on">Taproot</button><button data-ewaddr="p2wpkh">SegWit</button></div>
     <p class="kwTotal">TOTAL SPENDABLE · TESTNET</p>
-    <div class="kwBal"><span id="ewBalance">…</span> <small>KAT</small></div>
+    <div class="kwBal"><span class="katEmblem bal" role="img" aria-label="KAT emblem"></span><span id="ewBalance">…</span> <small>KAT</small></div>
     <p class="kwKat" id="ewKatoshi"></p>
     <div class="kwActions">
      <div><button id="ewSendBtn" title="Send">↑</button><span>Send</span></div>
@@ -209,7 +209,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
     <div id="ewRecvCards"></div>
     <div id="ewQrBox" style="display:none;text-align:center"><div class="kwQr"><canvas id="ewQrCanvas" width="176" height="176"></canvas></div><p class="kwAddr" id="ewQrAddr"></p></div>
     <button class="kwGhost" data-ewback>← Back</button></div>
-   <div id="ewViewSend" style="display:none" class="kwSheet"><h4>Send</h4>
+   <div id="ewViewSend" style="display:none" class="kwSheet"><h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Send KAT</h4>
     <p><small>Spendable <span id="ewSendBal">…</span> KAT · protected UTXOs untouched · change to <span id="ewChangeType">Taproot</span></small></p>
     <input class="kwField" id="ewAmt" placeholder="Amount KAT" inputmode="decimal">
     <p><small id="ewAmtKat"></small></p>
@@ -220,13 +220,13 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
     <button class="kwBig" id="ewSendGo">Review + send</button>
     <p><small id="ewNote"></small></p>
     <button class="kwGhost" data-ewback>← Back</button></div>
-   <div id="ewViewBuy" style="display:none" class="kwSheet"><h4>Buy testnet KAT</h4>
-    <p><small>Testnet KAT has no USD price — nothing charges real money. Faucet pays your selected <span class="ewTypeName">Taproot</span> address.</small></p>
+   <div id="ewViewBuy" style="display:none" class="kwSheet"><h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Buy testnet KAT</h4>
+    <p><small>Testnet KAT has no USD price and no penny valuation is shown — nothing charges real money. Marketplace listings only, not a full DEX (no AMM, order book, or liquidity pool). Faucet pays your selected <span class="ewTypeName">Taproot</span> address.</small></p>
     <button class="kwBig" id="ewFaucetBtn">Get free testnet KAT (faucet)</button>
     <p><small id="ewFaucetNote"></small></p><div id="ewBuyList"></div>
     <button class="kwGhost" data-ewback>← Back</button></div>
-   <div id="ewViewSwap" style="display:none" class="kwSheet"><h4>Swap</h4>
-    <p><small>Swap testnet KAT for listed KATRUNES / Katordinals at seller prices. No fake liquidity.</small></p>
+   <div id="ewViewSwap" style="display:none" class="kwSheet"><h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Swap into marketplace listings</h4>
+    <p><small>Marketplace swap only — not a full DEX (no AMM, order book, or liquidity pool). Swap testnet KAT for listed KATRUNES / Katordinals at seller prices. No fake liquidity, no USD/penny valuation.</small></p>
     <input class="kwField" id="ewSwapAmt" placeholder="You pay (KAT)" inputmode="decimal">
     <p><small id="ewSwapQuote"></small></p><div id="ewSwapList"></div>
     <button class="kwGhost" data-ewback>← Back</button></div>
@@ -359,7 +359,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
    <div class="kwSeg" role="group" aria-label="Address type">
     <button data-kwaddr="p2tr" class="on">Taproot</button><button data-kwaddr="p2wpkh">SegWit</button></div>
    <p class="kwTotal">TOTAL SPENDABLE · TESTNET</p>
-   <div class="kwBal"><span id="biBalance">…</span> <small>KAT</small></div>
+   <div class="kwBal"><span class="katEmblem bal" role="img" aria-label="KAT emblem"></span><span id="biBalance">…</span> <small>KAT</small></div>
    <p class="kwKat" id="kwKatoshi"></p>
    <div class="kwActions">
     <div><button id="kwSendBtn" title="Send">↑</button><span>Send</span></div>
@@ -383,7 +383,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
   <div id="kwViewReceive" style="display:none" class="kwSheet">
    <h4>Receive</h4>
    <div class="kwSeg"><button data-kwaddr="p2tr" class="on">Taproot</button><button data-kwaddr="p2wpkh">SegWit</button></div>
-   <div class="kwCard" id="kwCardSegwit"><span class="kwIco">K</span><span><b>KAT</b><small>Payment address (P2WPKH)</small>
+   <div class="kwCard" id="kwCardSegwit"><span class="kwIco katToken" role="img" aria-label="KAT emblem"></span><span><b>KAT</b><small>Payment address (P2WPKH)</small>
     <div class="kwAddr" id="biAddr"></div></span>
     <span class="r"><button id="biCopy">Copy</button> <button id="kwQrBtn1">QR</button></span></div>
    <div class="kwCard" id="kwCardTaproot"><span class="kwIco">◆</span><span><b>Katordinals, KATRUNES &amp; Domains</b><small>Taproot address (P2TR)</small>
@@ -396,7 +396,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
   <div id="kwViewSend" style="display:none" class="kwSheet">
-   <h4>Send</h4>
+   <h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Send KAT</h4>
    <p><small>Spendable <span id="kwSendBal">…</span> KAT · protected UTXOs stay untouched · RBF on (accelerate later if pending)</small></p>
    <input id="biAmt" class="kwField" placeholder="Amount KAT" inputmode="decimal">
    <p><small id="kwAmtKat"></small></p>
@@ -413,17 +413,17 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
   <div id="kwViewBuy" style="display:none" class="kwSheet">
-   <h4>Buy testnet KAT</h4>
-   <p><small>Testnet KAT has no USD price — nothing here charges real money. Get free testnet coins from the faucet, or buy listed Katordinals/KATRUNES with testnet KAT on the market.</small></p>
+   <h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Buy testnet KAT</h4>
+   <p><small>Testnet KAT has no USD price and no penny valuation is shown — nothing here charges real money. Get free testnet coins from the faucet, or buy listed Katordinals/KATRUNES with testnet KAT on the marketplace. Marketplace listings only, not a full DEX (no AMM, order book, or liquidity pool).</small></p>
    <button class="kwBig" id="kwFaucetBtn">Get free testnet KAT (faucet)</button>
    <p><small id="kwFaucetNote"></small></p>
-   <h4>Market listings</h4>
+   <h4>Marketplace listings (not a full DEX)</h4>
    <div id="kwBuyList"><p><small>Loading listings…</small></p></div>
    <button class="kwGhost" data-kwback>← Back</button>
   </div>
   <div id="kwViewSwap" style="display:none" class="kwSheet">
-   <h4>Swap</h4>
-   <p><small>Swap testnet KAT for listed KATRUNES / Katordinals at the seller's real listing price. No fake liquidity, no USD price — if nothing is listed, there is nothing to swap into.</small></p>
+   <h4><span class="katEmblem inline" role="img" aria-label="KAT emblem"></span>Swap into marketplace listings</h4>
+   <p><small>Marketplace swap only — not a full DEX (no AMM, order book, or liquidity pool). Swap testnet KAT for listed KATRUNES / Katordinals at the seller's real listing price. No fake liquidity, no USD/penny valuation — if nothing is listed, there is nothing to swap into.</small></p>
    <input id="kwSwapAmt" class="kwField" placeholder="You pay (KAT)" inputmode="decimal">
    <p><small id="kwSwapQuote"></small></p>
    <div id="kwSwapList"><p><small>Loading listings…</small></p></div>
@@ -552,7 +552,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 /* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
 const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals",
  "hiphop","rap","rnb","music","video","movie","sexy","kati","katinet","katinternet",
- "audio","cooperation","katordi","k","r"]; /* Ivan 2026-12-29 batch; testnet registry only, not ICANN/DNS */
+ "audio","cooperation","katordi","k","r","exchange"]; /* Ivan 2026-12-29 batch + .exchange; 24 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange) */
 const TLD_DISPLAY={rnb:".rnb (R&B)",nexthustle:".NextHustle"};
 const tldDisplay=t=>TLD_DISPLAY[t]||("."+t);
 const GATEWAYS=[
@@ -911,7 +911,7 @@ async function resolveName(name){
       ". Not rendering (fail-closed). Tap Inspect for evidence.",true);
   }else if(res.verdict==="notfound"){
     badge("NOT FOUND","b-neutral");showHomeKeepBadge();
-    banner(name+" is not claimed on KAT testnet (2+ gateways agree). Claiming happens in the portal/Forge, not here.");
+    banner(name+" is not claimed on KAT testnet (2+ gateways agree). Claiming happens in the portal/Forge, not here, and claims a KAT testnet registry name only — not an ICANN/DNS domain"+(name.endsWith(".exchange")?" (a KAT .exchange claim does not register an ICANN .exchange domain)":"")+".");
   }else{
     badge("UNREACHABLE","b-error");showHomeKeepBadge();
     banner("Gateways unreachable from this origin (CORS allowlist or network). "+
@@ -1096,7 +1096,7 @@ function extCardEl(entry){
   const s=extState(),rec=s.installed[entry.id];
   const upd=KatExt.extUpdateCheck(s)[entry.id];
   const card=document.createElement("div");card.className="mgrCard";
-  const ic=document.createElement("div");ic.className="ic";ic.textContent=entry.icon;card.appendChild(ic);
+  const ic=document.createElement("div");ic.className="ic"+(entry.kind==="kat-wallet"?" katToken":"");if(entry.kind!=="kat-wallet")ic.textContent=entry.icon;else{ic.setAttribute("role","img");ic.setAttribute("aria-label","KAT emblem")}card.appendChild(ic);
   const main=document.createElement("div");main.style.flex="1";
   const h=document.createElement("h4");h.textContent=entry.name;main.appendChild(h);
   const ver=document.createElement("div");ver.className="ver";
@@ -1169,7 +1169,7 @@ function renderExtensions(){
       const row=document.createElement("div");row.className="row2";
       const b=document.createElement("button");b.className="mi";
       b.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
-      b.querySelector(".extIcon").textContent=e.icon;
+      {const xi=b.querySelector(".extIcon");if(e.kind==="kat-wallet"){xi.classList.add("katToken");xi.setAttribute("aria-label","KAT emblem")}else xi.textContent=e.icon}
       b.appendChild(document.createTextNode(e.name+(rec.enabled?"":" (disabled)")));
       b.onclick=()=>extOpenRuntime(e.id);
       const pin=document.createElement("button");
@@ -1203,7 +1203,7 @@ function renderExtensions(){
     .forEach(e=>{const b=document.createElement("button");b.className="pinBtn";
       b.title=e.name+" (pinned extension)";
       b.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
-      b.querySelector(".extIcon").textContent=e.icon;
+      {const xi=b.querySelector(".extIcon");if(e.kind==="kat-wallet"){xi.classList.add("katToken");xi.setAttribute("aria-label","KAT emblem")}else xi.textContent=e.icon}
       b.onclick=()=>extOpenRuntime(e.id);bar.appendChild(b)});
     const hdr=document.querySelector("header");
     if(hdr&&bar.parentElement!==hdr)hdr.appendChild(bar);
@@ -1396,7 +1396,7 @@ function ewRenderReceive(){
   for(const e of ewCanonical()){
     const primary=e.type===ewAddrType;
     const card=document.createElement("div");card.className="kwCard"+(primary?" primary":"");
-    const ico=document.createElement("span");ico.className="kwIco";ico.textContent=e.type==="p2tr"?"◆":"K";
+    const ico=document.createElement("span");ico.className="kwIco"+(e.type==="p2tr"?"":" katToken");if(e.type==="p2tr")ico.textContent="◆";else{ico.setAttribute("role","img");ico.setAttribute("aria-label","KAT emblem")}
     const m=document.createElement("span");const b=document.createElement("b");
     b.textContent=e.type==="p2tr"?"Taproot":"SegWit";
     const sm=document.createElement("small");
@@ -1469,7 +1469,7 @@ async function ewRender(afterScan){
   ewRenderScan(sum);
   const box=$("ewAssets");box.innerHTML="";
   box.append(
-    kwAssetCard("K","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
+    kwAssetCard("emblem","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
       sum.spendableSat==null?"":"Katoshi "+Math.round(sum.spendableSat).toLocaleString("en-US")),
     kwAssetCard("ᚱ","KATRUNES","KatRune balances on this account",String(sum.runeCount),""),
     kwAssetCard("◆","Katordinals","Inscriptions owned",String(sum.inscriptionCount),""),
@@ -1586,9 +1586,9 @@ $("ewSendBtn").onclick=()=>ewView("ewViewSend");
 $("ewRecvBtn").onclick=()=>ewView("ewViewReceive");
 $("ewAcctBtn").onclick=()=>ewView("ewViewSettings");
 $("ewBuyBtn").onclick=()=>{ewView("ewViewBuy");
-  $("ewBuyList").innerHTML="<p><small>Market listings settle in the Web Wallet; faucet above pays this extension wallet directly.</small></p>"};
+  $("ewBuyList").innerHTML="<p><small>Marketplace listings (not a full DEX) settle in the Web Wallet; faucet above pays this extension wallet directly.</small></p>"};
 $("ewSwapBtn").onclick=()=>{ewView("ewViewSwap");
-  $("ewSwapList").innerHTML="<p><small>Open Web Wallet → Swap for live listings. No fake liquidity here.</small></p>"};
+  $("ewSwapList").innerHTML="<p><small>Open Web Wallet → Swap for live marketplace listings. Not a full DEX; no fake liquidity here.</small></p>"};
 document.querySelectorAll("#ewFeeBtns button").forEach(b=>b.onclick=()=>{
   ewFeeRate=Number(b.dataset.ewfee);$("ewFeeCustom").value="";
   document.querySelectorAll("#ewFeeBtns button").forEach(x=>x.className=x===b?"on":"")});
@@ -1765,7 +1765,7 @@ async function kwScan(deep){
 }
 function kwAssetCard(ico,title,sub,right,rightSub){
   const d=document.createElement("div");d.className="kwCard";
-  const i=document.createElement("span");i.className="kwIco";i.textContent=ico;
+  const i=document.createElement("span");if(ico==="emblem"){i.className="kwIco katToken";i.setAttribute("role","img");i.setAttribute("aria-label","KAT emblem")}else{i.className="kwIco";i.textContent=ico}
   const m=document.createElement("span");const b=document.createElement("b");b.textContent=title;
   const s=document.createElement("small");s.textContent=sub;m.append(b,s);
   const r=document.createElement("span");r.className="r";
@@ -1813,7 +1813,7 @@ async function kwRefresh(afterScan){
   kwRenderScan(sum);
   const box=$("kwAssets");box.innerHTML="";
   box.append(
-    kwAssetCard("K","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
+    kwAssetCard("emblem","KAT","Spendable testnet KAT",fmtKat(sum.spendableSat),
       sum.spendableSat==null?"":"Katoshi "+Math.round(sum.spendableSat).toLocaleString("en-US")),
     kwAssetCard("ᚱ","KATRUNES","KatRune balances on this account",String(sum.runeCount),""),
     kwAssetCard("◆","Katordinals","Inscriptions owned",String(sum.inscriptionCount),""),
@@ -2126,9 +2126,9 @@ function kwListingRow(l,paySat){
 async function kwRenderMarket(boxId,paySat){
   const box=$(boxId);box.innerHTML="<p><small>Loading listings…</small></p>";
   try{const ls=await kwListings();
-    box.innerHTML=ls.length?"":"<p><small>No active listings right now — nothing to buy/swap into. No fake liquidity.</small></p>";
+    box.innerHTML=ls.length?"":"<p><small>No active marketplace listings right now — nothing to buy/swap into. Not a full DEX; no fake liquidity.</small></p>";
     ls.slice(0,20).forEach(l=>box.appendChild(kwListingRow(l,paySat)));
-  }catch(e){box.innerHTML="<p><small>Market unreachable — try Refresh. Nothing faked.</small></p>"}}
+  }catch(e){box.innerHTML="<p><small>Marketplace unreachable — try Refresh. Nothing faked.</small></p>"}}
 async function kwBuyListing(l){
   /* Seller PSBT is hidden by gateway1 list API (sellerSigPresent only), so a
    * real settlement needs the listing PSBT endpoint. Fail closed, never fake. */

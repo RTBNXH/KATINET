@@ -39,7 +39,7 @@ eq(parseAddress("alice.r&b").kind, "blocked");
 for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
   "katinet","katinternet","audio","cooperation","katordi","k","r"])
   eq(parseAddress("alice." + tld).kind, "name", tld);
-eq(TLDS.length, 23); eq(new Set(TLDS).size, 23);
+eq(TLDS.length, 24); eq(new Set(TLDS).size, 24); eq(TLDS.includes("exchange"), true);
 eq(tldDisplay("rnb"), ".rnb (R&B)");
 eq(parseAddress("alice.r&b").hint.includes(".rnb"), true);
 eq(parseAddress("hello world").kind, "search");
@@ -476,5 +476,38 @@ for (const x of ["DRIVE_REMOVABLE","SHBrowseForFolderA","--portable","node_stop"
   { assert.ok(winC.includes(x), "windows node missing " + x); n++; }
 for (const x of ["detect_drives","SIGTERM","-chain=test","-listen=0","session_enabled"])
   { assert.ok(piPy.includes(x), "pi node missing " + x); n++; }
+
+
+/* K emblem token icon + .exchange + marketplace honesty (Ivan 2026-12-29) */
+eq(parseAddress("alice.exchange").kind, "name");
+eq(parseAddress("alice.exchange").tld, "exchange");
+eq(parseAddress("www.alice.exchange").name, "alice.exchange");
+eq(parseAddress("kati://alice.exchange/store").name, "alice.exchange");
+for (const x of ["all 24 namespaces", "name.exchange", "not ICANN, not DNS",
+  "does not register an ICANN/DNS .exchange domain",
+  "claims a KAT testnet registry name only",
+  "Marketplace listings (not a full DEX)", "not a full DEX",
+  "no AMM, order book, or liquidity pool", "no penny valuation",
+  "no USD/penny valuation", "kwIco katToken", "katEmblem bal",
+  'kwAssetCard("emblem","KAT"', 'ico==="emblem"',
+  'entry.kind==="kat-wallet"?" katToken"', 'e.kind==="kat-wallet"'])
+  { assert.ok(html.includes(x), "missing emblem/exchange/dex " + x); n++; }
+/* no plain-K token icon left anywhere */
+assert.ok(!html.includes('kwIco">K<'), "K letter receive icon remains"); n++;
+assert.ok(!html.includes('kwAssetCard("K","KAT"'), "K letter asset icon remains"); n++;
+assert.ok(!html.includes('?"◆":"K"'), "K letter extension receive icon remains"); n++;
+assert.ok((html.match(/kwAssetCard\("emblem","KAT"/g)||[]).length===2,
+  "both wallets use emblem asset card"); n++;
+assert.ok((html.match(/katEmblem bal/g)||[]).length===2,
+  "both wallet balances show emblem"); n++;
+/* marketplace/swap never claimed as a DEX; no penny/USD valuation figure */
+assert.ok(!/full DEX(?! \(no AMM)/.test(html.replace(/not a full DEX/gi,"")),
+  "DEX claimed without negation"); n++;
+assert.ok(!/\$0\.01|penny (price|value) of|1 KAT =/.test(html),
+  "penny valuation figure shown"); n++;
+const readme2 = fs.readFileSync(__dirname + "/../README.md", "utf8");
+for (const x of ["24 namespaces", ".exchange", "not a full DEX",
+  "No USD/penny valuation", "transparent KAT emblem"])
+  { assert.ok(readme2.includes(x), "README missing " + x); n++; }
 
 console.log("KATI tests PASS", n + "/" + n);
