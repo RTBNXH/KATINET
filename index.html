@@ -296,6 +296,13 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
  </div>
 </div>
 
+<div id="connectModal" style="display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px"><div class="box" style="background:#14141f;border:1px solid #33334a;border-radius:16px;padding:20px;max-width:420px;width:100%">
+ <h3 id="connectTitle">Connect wallet</h3>
+ <p id="connectBody"><small>Choose which wallet to connect. The site only sees your receive address — never your seed, password, or vault. Nothing is signed by connecting.</small></p>
+ <button class="kwBig" id="connectWeb">Connect Web Wallet</button>
+ <button class="kwBig" id="connectExt">Connect Extension Wallet</button>
+ <button class="kwGhost" id="connectCancel">Cancel</button>
+</div></div>
 <div id="extPermModal"><div class="box">
  <h3 id="extPermTitle">Allow extension?</h3>
  <p id="extPermBody"></p>
@@ -664,6 +671,35 @@ function injectCSP(html){
   if(/<head[^>]*>/i.test(html))return html.replace(/<head[^>]*>/i,m=>m+meta);
   return meta+html;
 }
+/* Site wallet bridge: sandboxed KAT sites get window.katordinals via
+   postMessage to the shell. Site never sees keys/seed/vault; shell prompts
+   user to choose Web Wallet or Extension Wallet and approve each connect. */
+const SITE_WALLET_METHODS=["requestAccounts","getAccounts","getBalance","disconnect","requestSign"];
+function validateSiteMessage(data,nonce){
+  if(!data||typeof data!=="object"||data.katinetSite!==1)return{ok:false};
+  if(!nonce||data.nonce!==nonce)return{ok:false};
+  if(typeof data.id!=="string"||!data.id||data.id.length>80)return{ok:false};
+  if(!SITE_WALLET_METHODS.includes(data.method))return{ok:false};
+  const params=(data.params&&typeof data.params==="object")?data.params:{};
+  if(data.method==="requestSign"){
+    if(typeof params.to!=="string"||!params.to.startsWith("tkat1"))return{ok:false};
+    if(typeof params.amount!=="string"||!/^\d+(\.\d{1,8})?$/.test(params.amount))return{ok:false};
+  }
+  return{ok:true,id:data.id,method:data.method,params};
+}
+function siteBridgeScript(nonce){
+  return "<script>(function(){var N="+JSON.stringify(nonce)+",seq=0,pend={};"+
+  "window.addEventListener('message',function(e){var d=e.data;if(!d||d.katinetSiteReply!==1||d.nonce!==N)return;var p=pend[d.id];if(!p)return;delete pend[d.id];if(d.ok)p.res(d.result);else p.rej(new Error(d.error||'Wallet request declined'))});"+
+  "function call(m,params){return new Promise(function(res,rej){var id='s'+(++seq)+Date.now();pend[id]={res:res,rej:rej};parent.postMessage({katinetSite:1,nonce:N,id:id,method:m,params:params||{}},'*');setTimeout(function(){if(pend[id]){delete pend[id];rej(new Error('Wallet connect timed out — unlock a KATINET wallet and try again'))}},180000)})}"+
+  "window.katordinals={isKatordinalsWallet:true,isKatinetWallet:true,requestAccounts:function(){return call('requestAccounts')},getAccounts:function(){return call('getAccounts')},getBalance:function(){return call('getBalance')},disconnect:function(){return call('disconnect')},requestSign:function(params){return call('requestSign',params)}};"+
+  "window.katinet={call:call};"+
+  "try{window.dispatchEvent(new Event('katordinals#initialized'))}catch(e){}})();<\/script>";
+}
+function siteDoc(html,nonce){
+  const withCsp=injectCSP(html),bridge=siteBridgeScript(nonce);
+  if(/<head[^>]*>/i.test(withCsp))return withCsp.replace(/<head[^>]*>/i,m=>m+bridge);
+  return bridge+withCsp;
+}
 function katProvider(win){
   const p=win&&win.katordinals;
   if(!p||p.isKatordinalsWallet!==true||typeof p.requestAccounts!=="function")return null;
@@ -867,7 +903,7 @@ function nodeFmtBytes(n){
 }
 
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,siteDoc,siteBridgeScript,validateSiteMessage,SITE_WALLET_METHODS,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
 }
 
 /* ---- browser shell ---- */
@@ -875,13 +911,13 @@ if(typeof document!=="undefined"){
 const $=id=>document.getElementById(id);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},
              set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let navStack=[],navIdx=-1,current=null,lastInspect="",currentVerdict=null;
+let navStack=[],navIdx=-1,current=null,lastInspect="",currentVerdict=null,siteNonce=null,siteConnected=null,sitePending=null;
 function badge(text,cls){const b=$("badge");b.textContent=text;b.className=cls}
 function banner(msg,err){const b=$("banner");b.style.display=msg?"block":"none";
   b.textContent=msg||"";b.className=err?"err":""}
 function showHome(){const f=$("site");f.style.display="none";f.removeAttribute("src");f.removeAttribute("srcdoc");
   $("homeView").style.display="block";
-  badge("TESTNET","b-neutral");banner("");current=null;currentVerdict=null;
+  badge("TESTNET","b-neutral");banner("");current=null;currentVerdict=null;siteNonce=null;siteConnected=null;
   if(typeof refreshWallet==="function")refreshWallet()}
 async function fetchJSON(url,ms=6000){
   const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
@@ -917,7 +953,7 @@ async function resolveName(name){
       ?"DEGRADED: only one gateway confirmed this name. Site shown sandboxed; wallet actions blocked.":"");
     if(!a.site){banner(name+" is claimed but has no site record yet. Owner "+(a.owner||"?"));showHomeKeepBadge();return}
     if(a.site.length>2000000){badge("TOO LARGE","b-error");showHomeKeepBadge();banner(name+" site record exceeds 2 MB cap — not rendering.",true);return}
-    const f=$("site");f.removeAttribute("src");f.srcdoc=injectCSP(a.site);
+    const f=$("site");f.removeAttribute("src");siteNonce="n"+Math.random().toString(36).slice(2)+Date.now().toString(36);siteConnected=null;f.srcdoc=siteDoc(a.site,siteNonce);
     f.style.display="block";$("homeView").style.display="none";
     pushHistory(name);refreshWallet();
   }else if(res.verdict==="conflict"){
@@ -960,7 +996,7 @@ async function search(q,keepBlocked){
     li.appendChild(a);$("searchList").appendChild(li);});
 }
 function openTraditional(p){
-  current=p.host;currentVerdict="traditional";
+  current=p.host;currentVerdict="traditional";siteNonce=null;siteConnected=null;
   badge("8IE8IE","b-neutral");banner("");
   lastInspect=p.host+": Ivan's traditional site, opened full-screen. Wallet connect stays blocked here (not a VERIFIED KAT name); connect from Home or a VERIFIED KAT site.";
   $("inspect").textContent=lastInspect;
@@ -1107,6 +1143,87 @@ window.addEventListener("message",async e=>{
     return extReply(v.id,true,{reviewOpened:true});
   }
 });
+function siteReply(id,ok,result,error){
+  const f=$("site");
+  if(f&&f.contentWindow)f.contentWindow.postMessage(
+    {katinetSiteReply:1,nonce:siteNonce,id,ok,result:result||null,error:error||null},"*");
+}
+function siteWalletAddress(which){
+  try{
+    if(which==="ext")return (typeof ewWallet!=="undefined"&&ewWallet)?ewPrimaryEntry().address:null;
+    return (typeof biWallet!=="undefined"&&biWallet)?kwPrimaryEntry().address:null;
+  }catch(e){return null}
+}
+function openWalletPanel(which){
+  if(which==="ext"){
+    const e=katWalletEntry();
+    if(e){extOpenRuntime(e.id)}
+    else{openExtManager("get");
+      banner("No KAT Wallet extension imported yet. Import its folder (Developer mode → Load unpacked → Select Folder), unlock it, then tap Connect on the site again. Or connect the Web Wallet instead.",true)}
+  }else{
+    $("builtInPanel").style.display="block";
+    if(typeof biRefreshHome==="function")biRefreshHome();
+    if(typeof biWallet!=="undefined"&&biWallet){biShow("biMain");kwRefresh()}else biShow("biHome");
+  }
+}
+function finishSiteConnect(id,which){
+  const addr=siteWalletAddress(which);
+  if(!addr)return false;
+  siteConnected={which,address:addr,site:current};walletConnected=addr;refreshWallet();
+  banner("Connected to "+current+" with "+(which==="ext"?"Extension Wallet":"Web Wallet")+" ✓ "+addr.slice(0,12)+"…");
+  siteReply(id,true,[addr]);
+  return true;
+}
+window.addEventListener("message",async e=>{
+  const f=$("site");
+  if(!f||e.source!==f.contentWindow||!siteNonce)return;
+  const v=validateSiteMessage(e.data,siteNonce);
+  if(!v.ok)return;
+  if(!current||currentVerdict!=="verified")
+    return siteReply(v.id,false,null,"Wallet blocked: this name is not VERIFIED. Connect from a VERIFIED KAT site only.");
+  if(v.method==="disconnect"){siteConnected=null;return siteReply(v.id,true,true)}
+  if(v.method==="getAccounts")
+    return siteReply(v.id,true,siteConnected&&siteConnected.site===current?[siteConnected.address]:[]);
+  if(v.method==="getBalance"){
+    if(!siteConnected)return siteReply(v.id,false,null,"Connect a wallet first.");
+    try{const d=await biFetchAddress(siteConnected.address);
+      return siteReply(v.id,true,{address:siteConnected.address,spendableSat:d.spendableSat,balanceText:fmtKat(d.spendableSat)+" KAT"})}
+    catch(err){return siteReply(v.id,false,null,"Balance unknown — no gateway answered.")}
+  }
+  if(v.method==="requestSign"){
+    if(!siteConnected)return siteReply(v.id,false,null,"Connect a wallet first.");
+    const ok=await extPermPrompt("Review this send?",
+      current+" asks to send "+v.params.amount+" KAT to "+v.params.to+
+      ". Approving only opens your wallet review — nothing is signed or sent until you confirm there.",["sign-request"]);
+    if(!ok)return siteReply(v.id,false,null,"You declined the send request.");
+    openWalletPanel(siteConnected.which);
+    if(siteConnected.which==="web"&&typeof biWallet!=="undefined"&&biWallet){
+      kwView("kwViewSend");$("biAmt").value=v.params.amount;$("biTo").value=v.params.to;
+    }
+    banner("Review the send in your wallet. Nothing is signed until you confirm.");
+    return siteReply(v.id,true,{reviewOpened:true});
+  }
+  /* requestAccounts: user chooses Web Wallet or Extension Wallet */
+  if(siteConnected&&siteConnected.site===current&&siteWalletAddress(siteConnected.which))
+    return siteReply(v.id,true,[siteConnected.address]);
+  $("connectTitle").textContent="Connect wallet to "+current+"?";
+  $("connectModal").style.display="flex";
+  const choose=which=>{ $("connectModal").style.display="none";
+    if(finishSiteConnect(v.id,which))return;
+    sitePending={id:v.id,which,site:current};
+    openWalletPanel(which);
+    banner("Unlock/create your "+(which==="ext"?"Extension Wallet":"Web Wallet")+" — "+current+" connects automatically once unlocked. Do not enter your seed on the site.");
+  };
+  $("connectWeb").onclick=()=>choose("web");
+  $("connectExt").onclick=()=>choose("ext");
+  $("connectCancel").onclick=()=>{$("connectModal").style.display="none";
+    siteReply(v.id,false,null,"You declined connecting a wallet.")};
+});
+/* when a wallet unlocks, complete a pending site connect */
+setInterval(()=>{
+  if(!sitePending||sitePending.site!==current)return;
+  if(finishSiteConnect(sitePending.id,sitePending.which))sitePending=null;
+},800);
 function extCardEl(entry){
   const s=extState(),rec=s.installed[entry.id];
   const upd=KatExt.extUpdateCheck(s)[entry.id];
@@ -1933,7 +2050,7 @@ async function kwAccelerate(p){
 }
 async function biOpenMain(){biShow("biMain");kwView("kwViewHome");await kwRefresh()}
 $("builtInBtn").onclick=()=>{const p=$("builtInPanel");
-  p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();biRefreshHome();
+  p.style.display=p.style.display==="block"?"none":"block";biRefreshHome();
   if(biWallet){biShow("biMain");kwRefresh()}else biShow("biHome")};
 $("biCreateBtn").onclick=()=>{biShow("biCreate");$("biWords").style.display="none";$("biConfirm").style.display="none"};
 document.querySelectorAll("[data-wc]").forEach(b=>b.onclick=()=>{

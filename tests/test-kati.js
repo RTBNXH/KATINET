@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, siteDoc, validateSiteMessage, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -520,5 +520,24 @@ const readme2 = fs.readFileSync(__dirname + "/../README.md", "utf8");
 for (const x of ["24 namespaces", ".exchange", "not a full DEX",
   "No USD/penny valuation", "transparent KAT emblem"])
   { assert.ok(readme2.includes(x), "README missing " + x); n++; }
+
+/* site wallet bridge (Ivan 2026-12-30: DEX connect web+extension) */
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestAccounts"},"n1").ok,true);
+eq(validateSiteMessage({katinetSite:1,nonce:"bad",id:"a",method:"requestAccounts"},"n1").ok,false);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"stealSeed"},"n1").ok,false);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestSign",params:{to:"bc1x",amount:"1"}},"n1").ok,false);
+eq(validateSiteMessage({katinetSite:1,nonce:"n1",id:"a",method:"requestSign",params:{to:"tkat1abc",amount:"1.5"}},"n1").ok,true);
+{ const doc=siteDoc("<html><head><title>x</title></head><body>hi</body></html>","nonce123");
+  assert.ok(doc.includes("window.katordinals"),"provider injected"); n++;
+  assert.ok(doc.includes("isKatordinalsWallet:true"),"provider flag"); n++;
+  assert.ok(doc.includes("requestAccounts"),"requestAccounts"); n++;
+  assert.ok(doc.includes("connect-src 'none'"),"site CSP kept"); n++;
+  assert.ok(!doc.includes("seed"),"no seed in bridge doc"); n++; }
+for (const x of ["connectModal","connectWeb","connectExt","Connect Web Wallet",
+  "Connect Extension Wallet","sitePending","finishSiteConnect",
+  "connects automatically once unlocked"])
+  { assert.ok(html.includes(x), "missing connect flow " + x); n++; }
+assert.ok(!html.includes('showHomeKeepBadge();biRefreshHome()'),
+  "Web Wallet button must not hide the site"); n++;
 
 console.log("KATI tests PASS", n + "/" + n);
