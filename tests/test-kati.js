@@ -85,7 +85,8 @@ assert.ok(html.includes('network:"katTest"')); n++;
 
 // security posture assertions (source-level)
 const src=html;
-const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","requestAccounts","isKatordinalsWallet","Load unpacked","chrome://extensions","edge://extensions"];
+const must=["sandbox=\"allow-scripts\"","connect-src 'none'","no-referrer","2000000","currentVerdict","isKatordinalsWallet","Install in KATINET","🧩 Extensions","extPermModal","validateBridgeMessage","extensions.js"];
+assert.ok(!src.includes("chrome://extensions"),"chrome instructions must not be primary"); n++;
 must.forEach(x=>{assert(src.includes(x),"missing "+x);n++;});
 const banned=["allow-same-origin","allow-top-navigation","allow-popups","allow-forms","eval(","document.write","localStorage.setItem(\"kati.seed","privateKey"];
 banned.forEach(x=>{assert(!src.includes(x),"banned present "+x);n++;});
@@ -160,10 +161,11 @@ eq(bv2.sum.spendableSat,0); eq(bv2.sum.balanceSat,900); eq(bv2.sum.protectedSat,
 assert.ok(html.includes("Accelerate")&&html.includes("Connect hardware wallet (not built yet)")); n++;
 assert.ok(!/Total Balance USD|\$[0-9]/.test(html.split("builtInPanel")[1].split("histPanel")[0])); n++;
 
-// extension easy-install (Ivan 2026-12-29)
-for(const x of ["Desktop Chrome / Edge / Brave only","manifest.json","Developer mode",
- "Load unpacked","Manifest file is missing","kwCopyChrome","kwDetectTick","setInterval(kwDetectTick"])
+// KATINET-native extension install (Ivan 2026-12-29): inside KATINET first,
+// Chrome-format zip only as a collapsed optional note
+for(const x of ["Install in KATINET","no Chrome, no zip","Optional: desktop Chrome"])
   {assert.ok(html.includes(x),"missing "+x);n++;}
+assert.ok(!html.includes("kwCopyChrome")&&!html.includes("kwDetectTick")); n++;
 // imported-seed funds scan (Ivan 2026-12-29: imported testnet seed showed no funds)
 // canonical vectors from KAT-WALLET-DERIVATION-SPEC (test seed, never fund)
 const TEST_MNEMONIC = "abandon ".repeat(11) + "about";
@@ -224,4 +226,60 @@ for (const x of ["kwScan", "kwScanBox", "kwRescan", "derivationScanPlan",
   "Rescan all derivation paths"])
   { assert.ok(html.includes(x), "missing " + x); n++; }
 assert.ok(!/localStorage.setItem\([^)]*(mnemonic|passphrase)/i.test(html)); n++;
+
+// KATINET-native extensions (Ivan 2026-12-29): install/enable/disable/remove
+// inside KATINET, permission-gated sandboxed bridge, no Chrome primary flow
+const KatExt = require("../extensions.js");
+const extSrc = fs.readFileSync(__dirname + "/../extensions.js", "utf8");
+eq(KatExt.EXT_CATALOG.length, 1);
+eq(KatExt.EXT_CATALOG[0].id, "kat-wallet");
+let es = KatExt.sanitizeExtState(null);
+eq(KatExt.extEnabledCount(es), 0);
+eq(KatExt.extInstall(es, "nope", ["account"]), null);
+eq(KatExt.extInstall(es, "kat-wallet", []), null); // no permission, no install
+es = KatExt.extInstall(es, "kat-wallet", ["account","balance","sign-request","panel","evil"], 123);
+eq(es.installed["kat-wallet"].enabled, true);
+eq(es.installed["kat-wallet"].permissions.includes("evil"), false);
+eq(KatExt.extCan(es, "kat-wallet", "account"), true);
+eq(KatExt.extCan(es, "kat-wallet", "evil"), false);
+es = KatExt.extSetEnabled(es, "kat-wallet", false);
+eq(KatExt.extCan(es, "kat-wallet", "account"), false); // disabled = bridge closed
+es = KatExt.extSetEnabled(es, "kat-wallet", true);
+es = KatExt.extRevokePermission(es, "kat-wallet", "sign-request");
+eq(KatExt.extCan(es, "kat-wallet", "sign-request"), false);
+eq(KatExt.extCan(es, "kat-wallet", "account"), true);
+// tampered stored state is sanitized: unknown ids/permissions dropped
+const tampered = KatExt.sanitizeExtState({installed:{
+  "kat-wallet":{enabled:true,permissions:["account","root"]},
+  "evil-ext":{enabled:true,permissions:["account"]}}});
+eq(Object.keys(tampered.installed), ["kat-wallet"]);
+eq(tampered.installed["kat-wallet"].permissions, ["account"]);
+es = KatExt.extRemove(es, "kat-wallet");
+eq(KatExt.extEnabledCount(es), 0);
+eq(KatExt.extRemove(es, "kat-wallet"), null);
+// bridge validation: nonce, envelope, method allowlist, sign params
+const nonce = "nTest123";
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"getAccount"}, nonce).ok, true);
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce:"wrong",id:"r1",method:"getAccount"}, nonce).ok, false);
+eq(KatExt.validateBridgeMessage({nonce,id:"r1",method:"getAccount"}, nonce).ok, false);
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"stealSeed"}, nonce).ok, false);
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"requestSign",
+  params:{to:"tkat1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",amount:"1.5"}}, nonce).ok, true);
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"requestSign",
+  params:{to:"bc1qevil",amount:"1"}}, nonce).ok, false);
+eq(KatExt.validateBridgeMessage({katinetExt:1,nonce,id:"r1",method:"requestSign",
+  params:{to:"tkat1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",amount:"-5"}}, nonce).ok, false);
+eq(KatExt.validateBridgeMessage(null, nonce).ok, false);
+// runtime doc: sandboxed, no network, no seed/key material, nonce embedded
+const doc = KatExt.extRuntimeDoc(nonce);
+assert.ok(doc.includes("connect-src 'none'")); n++;
+assert.ok(doc.includes(nonce)); n++;
+assert.ok(!/mnemonic|privateKey|seed phrase/i.test(doc)); n++;
+assert.ok(!/fetch\(|XMLHttpRequest|WebSocket/.test(extSrc)); n++;
+assert.ok(!/localStorage/.test(doc)); n++;
+// UI wiring in index.html
+for (const x of ["extBtn","extPanel","extList","extSettings","extRuntimePanel",
+  "extFrame","extInstallFlow","extOpenRuntime","extPermPrompt","kwExtensionsBtn",
+  "Manage extensions","sandbox=\"allow-scripts\" title=\"KATINET extension panel\""])
+  { assert.ok(html.includes(x), "missing " + x); n++; }
 console.log("KATI tests PASS", n + "/" + n);

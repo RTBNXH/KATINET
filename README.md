@@ -51,13 +51,22 @@ behind the Inspect button.
    sent. Testnet `tkat` only, protected UTXOs never spent as plain KAT,
    signing blocked on DEGRADED/CONFLICT. Sites in the sandbox still get no
    wallet/storage/network access either way.
-   Connect happens only on user click via the injected KAT extension
-   provider (`window.katordinals`, `isKatordinalsWallet` — other wallets are
-   ignored); signing is confirmed inside the extension, never here; wallet
-   connect is blocked on DEGRADED/CONFLICT names (install panel still opens).
-   The Wallet button shows Get/Connect/Connected/Blocked states and a
-   one-minute download + Chrome/Edge load-unpacked install panel. Extension
-   zip SHA-256 `ae4eefe8…bae51`, testnet/pre-audit, no real funds; store
+   **KATINET-native extensions (2026-12-29):** the 🧩 Extensions button
+   (top bar) and the wallet Settings entry open the extension manager.
+   KAT Wallet installs **inside KATINET** — Install → permission prompt →
+   done, no Chrome/zip/load-unpacked. Enable/disable/remove and per-
+   permission revoke live in the manager. Extension UI runs in a sandboxed
+   iframe (`allow-scripts` only, CSP `connect-src 'none'`, opaque origin)
+   and talks to KATINET only through a nonce-checked postMessage bridge
+   (`extensions.js`): account sharing and send requests each need fresh
+   user approval, signing always happens in the built-in Web Wallet, and
+   extensions never see a seed/password/vault. Honest limit: only
+   first-party catalog extensions shipped with KATINET can install — a web
+   page cannot safely run arbitrary third-party extension code.
+   The separate Chrome-format extension zip (SHA-256 `ae4eefe8…bae51`,
+   testnet/pre-audit, no real funds) remains as a collapsed optional note
+   for other websites; inside KATINET it is never needed. Wallet connect
+   is blocked on DEGRADED/CONFLICT names. Store
    listing + final icon are future work.
 
 ## Run / test

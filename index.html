@@ -73,6 +73,22 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 .kwFee button.on{border-color:var(--cyan);color:var(--cyan);font-weight:800}
 .kwWarn{background:#2a0505;border:1px solid var(--red);border-radius:12px;padding:11px;font-size:13px}
 .kwSteps li{margin:9px 0;line-height:1.45}.kwSteps code{background:#000;padding:1px 6px;border-radius:6px;color:var(--cyan)}
+/* KATINET-native extensions */
+#extBtn.on{border-color:var(--cyan);color:var(--cyan)}
+#extCount{background:var(--red);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:800}
+.sidePanel{position:fixed;top:0;right:0;height:100dvh;width:min(400px,100vw);z-index:60;overflow:auto;padding:10px;filter:drop-shadow(-12px 0 32px rgba(0,0,0,.7))}
+.sidePanel .kw{min-height:calc(100dvh - 20px)}
+@media(max-width:640px){.sidePanel{width:100vw;padding:0}.sidePanel .kw{border-radius:0;min-height:100dvh}}
+.extCard{background:#14141f;border:1px solid #26263a;border-radius:16px;padding:14px;margin:10px 0}
+.extCard h4{margin:0 0 4px}.extCard .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.extCard .row button{flex:1}
+.tgl{position:relative;width:52px;height:28px;border-radius:99px;background:#23232f;border:1px solid #33334a;flex:none!important}
+.tgl::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#9b9ba6;transition:.15s}
+.tgl.on{background:#06351a;border-color:var(--green)}.tgl.on::after{left:27px;background:var(--green)}
+#extPermModal{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#extPermModal .box{background:#101018;border:1px solid #33334a;border-radius:20px;max-width:420px;width:100%;padding:20px}
+#extPermModal li{margin:7px 0}
+#extFrame{width:100%;height:calc(100dvh - 150px);border:0;border-radius:16px;background:#0b0b14}
 </style></head><body>
 <header>
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
@@ -81,7 +97,7 @@ small{color:var(--mute)}h1{letter-spacing:2px}h1 i{color:var(--red);font-style:n
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
 <button id="walletBtn" title="KAT extension wallet (optional, no seed in KATINET)"><span aria-hidden="true">⬢</span> <span id="walletLabel">Get KAT Wallet</span></button>
-<button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="inspectBtn">Inspect</button>
+<button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -94,42 +110,50 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 <p><small id="gwline">Gateways: checking…</small></p>
 <p><small>Update check: not configured (signed manifest + Ivan key custody pending — notify-only, never auto-update).</small></p></details>
 <div class="panel" id="walletPanel">
-<h3><span class="extIcon" aria-hidden="true">K</span>KAT Extension Wallet</h3>
-<p id="walletState">Checking for the KAT extension…</p>
-<p class="kwWarn"><b>Desktop Chrome / Edge / Brave only.</b> Phone browsers (iPhone Safari, Chrome on iOS/Android) cannot install extensions — on your phone use the <b>Web Wallet</b> button above instead. That is a browser limit, not a KAT bug.</p>
-<p><a class="dl" id="walletDl" href="https://muse.ai/files/858927320645300/1538126651548343/ir13ad0t9e7ekevjp0vanqwt/katordinals-wallet-extension.zip" download>⬇ 1 · Download KAT extension (.zip)</a></p>
-<p><small>Testnet / pre-audit — no real funds. Link expires 2027-01-01 UTC, anyone-with-link.
-SHA-256 <code>ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51</code>.
-Manifest + icons verified 2026-12-29 (MV3, KATORDINALS WALLET v0.4.0).
-Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" rel="noopener">github.com/RTBNXH/KATORDINALS-WALLET</a></small></p>
-<ol class="kwSteps">
-<li><b>Download</b> the zip with the red button above. Do <b>not</b> drag the zip into Chrome — that never works.</li>
-<li><b>Unzip it</b> (right-click → Extract All). You get a folder named <code>katordinals-wallet-extension</code>. Inside it must be a file named <code>manifest.json</code> — that inner folder is the one Chrome wants.</li>
-<li>Open the extensions page: <button id="kwCopyChrome" type="button">Copy chrome://extensions</button>
- <button id="kwCopyEdge" type="button">Copy edge://extensions</button><br>
- <small>Paste it into the address bar and press Enter (web pages are not allowed to link there directly).</small></li>
-<li>Turn on <b>Developer mode</b> — toggle in the <b>top-right corner</b> of that page. Three new buttons appear.</li>
-<li>Click <b>Load unpacked</b> (top-left) and select the <code>katordinals-wallet-extension</code> folder — the one containing <code>manifest.json</code>, not the zip, not its parent folder.</li>
-<li><b>KATORDINALS WALLET</b> appears in the list. Click the puzzle-piece icon in Chrome's toolbar and <b>pin</b> it.</li>
-<li>Open the extension, create/import your wallet <b>inside the extension only</b> — never type a seed into KATINET or any website.</li>
-<li>Come back to this tab and <b>refresh the page</b>, then tap <b>Connect KAT Wallet</b>. Detection below updates live.</li>
-</ol>
-<p id="kwDetect"><small>Live detection: checking…</small></p>
-<p><button id="walletConnect">Connect KAT Wallet</button> <button id="walletRecheck">Re-check extension</button></p>
-<details><summary><b>Still can't add it? Troubleshooting</b></summary>
-<ul>
-<li><b>“Manifest file is missing or unreadable”</b> — you picked the wrong folder. Pick the inner <code>katordinals-wallet-extension</code> folder that directly contains <code>manifest.json</code>.</li>
-<li><b>No Load unpacked button</b> — Developer mode toggle (top-right) is still off.</li>
-<li><b>On a phone/tablet</b> — extensions don't install there. Use the built-in <b>Web Wallet</b> on this page.</li>
-<li><b>Installed but KATINET says not detected</b> — refresh this tab (the extension only injects on page load), make sure the extension is enabled on chrome://extensions, then tap Re-check.</li>
-<li><b>Connect does nothing / declined</b> — open the extension and unlock it first, then connect again and approve in the extension popup.</li>
-<li><b>Download blocked</b> — allow the download in Chrome's downloads bar (testnet pre-audit zip, SHA-256 above).</li>
-<li><b>Wallet blocked on a site</b> — connect from Home or a VERIFIED KAT name; DEGRADED names block wallet actions on purpose.</li>
-</ul></details>
-<p><small>Only the official KAT extension provider is accepted here. Other wallets are ignored.
-Extension-store listing is future work; load-unpacked is the honest install today.
-Signing is always confirmed inside the extension. KATINET holds no keys, no seed.</small></p>
+<h3><span class="extIcon" aria-hidden="true">K</span>KAT Wallet extension</h3>
+<p id="walletState">Checking…</p>
+<p>KAT Wallet installs <b>right here inside KATINET</b> — tap Install, approve its permissions, done. No Chrome, no zip, no load-unpacked. It runs sandboxed (no network, no keys inside it) and asks you before it sees your address or requests a send; signing stays in the built-in <b>Web Wallet</b>.</p>
+<p class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="walletConnect">Install in KATINET</button>
+<button id="walletManage">Manage extensions</button></p>
+<details><summary><small>Optional: desktop Chrome/Edge extension (separate, not needed for KATINET)</small></summary>
+<p><small>For use on other websites in a desktop browser there is also a Chrome-format KAT extension:
+<a href="https://muse.ai/files/858927320645300/1538126651548343/ir13ad0t9e7ekevjp0vanqwt/katordinals-wallet-extension.zip" download>download .zip</a>
+(testnet/pre-audit, expires 2027-01-01 UTC, anyone-with-link, SHA-256 <code>ae4eefe81408eb39e1b73669eadf573d3adbbb06bb0375dec3c3f51637cbae51</code>).
+Unzip, then in that browser's extensions page enable Developer mode → Load unpacked → pick the inner folder containing <code>manifest.json</code>.
+Source: <a href="https://github.com/RTBNXH/KATORDINALS-WALLET" target="_blank" rel="noopener">github.com/RTBNXH/KATORDINALS-WALLET</a>.
+Inside KATINET you never need this — the native extension above is the way.</small></p></details>
 </div>
+
+<div class="panel sidePanel" id="extPanel">
+<div class="kw">
+ <div class="dots"><i></i><i></i><i></i><button id="extClose" title="Close extensions" style="margin-left:auto">✕</button></div>
+ <h3>🧩 Extensions</h3>
+ <p class="sub">Install inside KATINET. Extensions run sandboxed: no network, no storage, no keys — every account/sign request needs your approval here. Only extensions shipped with KATINET can install (a web page cannot safely run arbitrary third-party extension code; that limit is stated, not hidden).</p>
+ <div id="extList"></div>
+ <h4 style="margin:18px 0 6px">Extension settings</h4>
+ <div id="extSettings"><p><small>Nothing installed yet.</small></p></div>
+ <p><small>Removing an extension deletes its install record and permissions on this device. Your Web Wallet and funds are never touched by extensions.</small></p>
+</div>
+</div>
+
+<div class="panel sidePanel" id="extRuntimePanel">
+<div class="kw">
+ <div class="dots"><i></i><i></i><i></i><button id="extRuntimeClose" title="Close extension" style="margin-left:auto">✕</button></div>
+ <h3 id="extRuntimeTitle">Extension</h3>
+ <p class="sub">Sandboxed panel · bridge requests need your approval in KATINET</p>
+ <iframe id="extFrame" sandbox="allow-scripts" title="KATINET extension panel"></iframe>
+</div>
+</div>
+
+<div id="extPermModal"><div class="box">
+ <h3 id="extPermTitle">Allow extension?</h3>
+ <p id="extPermBody"></p>
+ <ul id="extPermList"></ul>
+ <p><small>It can never see your seed, password, or vault, and it cannot sign by itself.</small></p>
+ <button class="kwBig" id="extPermAllow">Allow</button>
+ <button class="kwGhost" id="extPermDeny">Cancel</button>
+</div></div>
 
 <div class="panel" id="builtInPanel">
 <div class="kw">
@@ -267,6 +291,7 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
    <input id="kwRename" class="kwField" placeholder="Account name" maxlength="40" autocomplete="off">
    <button class="kwGhost" id="kwRenameBtn">Rename account</button>
    <p class="kwWarn"><b>Backup warning:</b> your written recovery words are the only backup. This browser vault can be wiped by clearing site data. Never type your words into any website, and KATINET will never ask for them after setup.</p>
+   <button class="kwGhost" id="kwExtensionsBtn">🧩 Extensions (install / manage)</button>
    <button class="kwGhost" id="biRefresh">Refresh balances</button>
    <details><summary><b>Wallet details</b></summary>
    <p><small id="kwDetailLine"></small></p>
@@ -295,6 +320,7 @@ Signing is always confirmed inside the extension. KATINET holds no keys, no seed
 <iframe id="site" sandbox="allow-scripts" title="KAT domain site"></iframe>
 <div id="inspect"></div>
 <script src="wallet.js"></script>
+<script src="extensions.js"></script>
 <script>
 "use strict";
 /* KATINET / Katinternet (KATI) v0. No keys, no seed, no telemetry, no token. Wallet = extension provider only. */
@@ -672,49 +698,208 @@ $("clearHist").onclick=()=>{store.set("kati.history",[]);renderHist()};
 $("inspectBtn").onclick=()=>{const p=$("inspect");
   p.style.display=p.style.display==="block"?"none":"block";
   p.textContent=lastInspect||"Nothing resolved yet."};
-let walletConnected=null;
+/* ---- KATINET-native extensions (install inside KATINET, sandboxed) ---- */
+const EXT_KEY="kati.extensions.v1";
+let walletConnected=null, extNonce=null, extAccountApproved=false;
+const extState=()=>KatExt.sanitizeExtState(store.get(EXT_KEY,null));
+const extSave=s=>{store.set(EXT_KEY,s);refreshWallet();renderExtensions()};
+const katWalletRec=()=>extState().installed["kat-wallet"]||null;
 function refreshWallet(){
-  const prov=katProvider(window);
-  const st=walletButtonState(prov,!!walletConnected,currentVerdict,!!current);
-  $("walletLabel").textContent=st.label;
+  const rec=katWalletRec(), prov=katProvider(window);
+  const onSite=!!current, verdict=currentVerdict;
+  let label;
+  if(walletConnected)label="Wallet ✓";
+  else if(onSite&&verdict!=="verified")label="Wallet blocked";
+  else if(rec&&rec.enabled)label="KAT Wallet";
+  else if(rec)label="KAT Wallet (off)";
+  else label="Get KAT Wallet";
+  $("walletLabel").textContent=label;
   $("walletBtn").className=walletConnected?"on":"";
+  const n=KatExt.extEnabledCount(extState());
+  $("extCount").style.display=n?"":"none";$("extCount").textContent=n;
+  $("extBtn").className=n?"on":"";
   $("walletState").textContent=walletConnected
-    ?"Connected: "+walletConnected+" — signing confirmed in the extension, never here."
-    :prov?"KAT extension detected ✓ Tap Connect KAT Wallet."
-    :"KAT extension not detected yet. Download it below — takes about a minute.";
-  $("walletConnect").textContent=walletConnected?"Disconnect":"Connect KAT Wallet";
+    ?"Connected: "+walletConnected+" — signing is confirmed by you in the Web Wallet, never by the extension."
+    :rec&&rec.enabled?"KAT Wallet is installed in KATINET ✓ Tap Connect to open its panel."
+    :rec?"KAT Wallet is installed but disabled. Enable it in Extensions."
+    :"KAT Wallet is not installed yet. One tap installs it inside KATINET — no Chrome, no zip.";
+  $("walletConnect").textContent=walletConnected?"Disconnect"
+    :rec&&rec.enabled?"Connect KAT Wallet":rec?"Enable KAT Wallet":"Install in KATINET";
   return prov;
+}
+function extPermPrompt(title,body,perms){
+  return new Promise(res=>{
+    $("extPermTitle").textContent=title;
+    $("extPermBody").textContent=body;
+    $("extPermList").innerHTML="";
+    (perms||[]).forEach(p=>{const li=document.createElement("li");
+      li.textContent=KatExt.EXT_PERMISSION_TEXT[p]||p;$("extPermList").appendChild(li)});
+    $("extPermModal").style.display="flex";
+    $("extPermAllow").onclick=()=>{$("extPermModal").style.display="none";res(true)};
+    $("extPermDeny").onclick=()=>{$("extPermModal").style.display="none";res(false)};
+  });
+}
+async function extInstallFlow(id){
+  const entry=KatExt.extCatalogEntry(id);if(!entry)return;
+  const ok=await extPermPrompt("Install "+entry.name+" in KATINET?",
+    entry.name+" v"+entry.version+" will be allowed to:",entry.permissions);
+  if(!ok)return banner("Install cancelled — nothing was installed.");
+  const s=KatExt.extInstall(extState(),id,entry.permissions);
+  if(!s)return banner("Install failed.",true);
+  extSave(s);banner(entry.name+" installed in KATINET ✓ Open it from 🧩 Extensions.");
+}
+function extOpenRuntime(id){
+  const entry=KatExt.extCatalogEntry(id),rec=extState().installed[id];
+  if(!entry||!rec)return banner("Install it first from 🧩 Extensions.");
+  if(!rec.enabled)return banner(entry.name+" is disabled. Turn it on in 🧩 Extensions.",true);
+  extNonce="n"+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  extAccountApproved=false;
+  $("extRuntimeTitle").textContent=entry.name;
+  $("extFrame").srcdoc=KatExt.extRuntimeDoc(extNonce);
+  $("extRuntimePanel").style.display="block";
+}
+function extReply(id,ok,result,error){
+  const f=$("extFrame");
+  if(f.contentWindow)f.contentWindow.postMessage(
+    {katinetReply:1,id,ok,result:result||null,error:error||null},"*");
+}
+window.addEventListener("message",async e=>{
+  const f=$("extFrame");
+  if(!f||e.source!==f.contentWindow||!extNonce)return; /* only our extension iframe */
+  const v=KatExt.validateBridgeMessage(e.data,extNonce);
+  if(!v.ok)return; /* silent drop: bad nonce/schema/method never answered */
+  const id="kat-wallet";
+  const need={getAccount:"account",getBalance:"balance",requestSign:"sign-request"}[v.method];
+  if(need&&!KatExt.extCan(extState(),id,need))
+    return extReply(v.id,false,null,"Permission not granted. Check 🧩 Extensions settings.");
+  if(v.method==="ready")return extReply(v.id,true,{ready:true});
+  if(v.method==="openWebWallet"){$("builtInPanel").style.display="block";
+    if(typeof biRefreshHome==="function")biRefreshHome();
+    return extReply(v.id,true,{opened:true})}
+  if(current&&currentVerdict!=="verified"&&v.method!=="getBalance")
+    return extReply(v.id,false,null,"Blocked on this name: not VERIFIED. Connect from Home or a VERIFIED site.");
+  if(v.method==="getAccount"){
+    if(typeof biWallet==="undefined"||!biWallet)
+      return extReply(v.id,false,null,"Web Wallet is locked. Open Web Wallet and unlock first, then Connect again.");
+    if(!extAccountApproved){
+      const ok=await extPermPrompt("Share your address with KAT Wallet?",
+        "KAT Wallet extension is asking to see your receive address:",["account"]);
+      if(!ok)return extReply(v.id,false,null,"You declined sharing your address.");
+      extAccountApproved=true;
+    }
+    const addr=kwAddrs()[0].address;walletConnected=addr;refreshWallet();
+    return extReply(v.id,true,{address:addr});
+  }
+  if(v.method==="getBalance"){
+    if(typeof biWallet==="undefined"||!biWallet)
+      return extReply(v.id,false,null,"Web Wallet is locked — balance unknown.");
+    const t=$("biBalance").textContent;
+    return extReply(v.id,true,{balanceText:(t&&t!=="…"?t+" KAT":"balance loading — open Web Wallet")});
+  }
+  if(v.method==="requestSign"){
+    const ok=await extPermPrompt("Review this send?",
+      "KAT Wallet asks to send "+v.params.amount+" KAT to "+v.params.to+
+      ". Approving only opens the Web Wallet review — nothing is signed or sent until you confirm there.",
+      ["sign-request"]);
+    if(!ok)return extReply(v.id,false,null,"You declined the send request.");
+    $("builtInPanel").style.display="block";
+    if(typeof biWallet!=="undefined"&&biWallet){
+      kwView("kwViewSend");$("biAmt").value=v.params.amount;$("biTo").value=v.params.to;
+      banner("Review the send in the Web Wallet. Nothing is signed until you confirm.");
+    }else banner("Unlock the Web Wallet, then review the send there. Nothing was signed.");
+    return extReply(v.id,true,{reviewOpened:true});
+  }
+});
+function renderExtensions(){
+  const s=extState(),list=$("extList"),set=$("extSettings");
+  if(!list)return;list.innerHTML="";set.innerHTML="";
+  let anyInstalled=false;
+  KatExt.EXT_CATALOG.forEach(entry=>{
+    const rec=s.installed[entry.id];
+    const card=document.createElement("div");card.className="extCard";
+    const head=document.createElement("h4");
+    head.innerHTML='<span class="extIcon" aria-hidden="true"></span>';
+    head.querySelector(".extIcon").textContent=entry.icon;
+    head.appendChild(document.createTextNode(entry.name+" "));
+    const ver=document.createElement("small");ver.textContent="v"+entry.version+
+      (rec?(rec.enabled?" · installed ✓":" · installed, disabled"):" · not installed");
+    head.appendChild(ver);card.appendChild(head);
+    const d=document.createElement("p");d.innerHTML="<small></small>";
+    d.querySelector("small").textContent=entry.desc;card.appendChild(d);
+    const row=document.createElement("div");row.className="row";
+    if(!rec){
+      const b=document.createElement("button");b.textContent="Install in KATINET";
+      b.onclick=()=>extInstallFlow(entry.id);row.appendChild(b);
+    }else{
+      anyInstalled=true;
+      const open=document.createElement("button");open.textContent="Open";
+      open.disabled=!rec.enabled;open.onclick=()=>extOpenRuntime(entry.id);
+      const tgl=document.createElement("button");
+      tgl.className="tgl"+(rec.enabled?" on":"");
+      tgl.title=rec.enabled?"Disable":"Enable";
+      tgl.setAttribute("aria-label",(rec.enabled?"Disable ":"Enable ")+entry.name);
+      tgl.onclick=()=>{const ns=KatExt.extSetEnabled(extState(),entry.id,!rec.enabled);
+        if(ns){extSave(ns);if(rec.enabled){walletConnected=null;
+          $("extRuntimePanel").style.display="none";extNonce=null;refreshWallet()}
+          banner(entry.name+(rec.enabled?" disabled.":" enabled ✓"))}};
+      const rm=document.createElement("button");rm.textContent="Remove";
+      rm.onclick=async()=>{const ok=await extPermPrompt("Remove "+entry.name+"?",
+        "This deletes its install record and permissions on this device. Your Web Wallet and funds are not touched.",[]);
+        if(!ok)return;const ns=KatExt.extRemove(extState(),entry.id);
+        if(ns){extSave(ns);walletConnected=null;extNonce=null;
+          $("extRuntimePanel").style.display="none";refreshWallet();
+          banner(entry.name+" removed from KATINET.")}};
+      row.append(open,tgl,rm);
+    }
+    card.appendChild(row);list.appendChild(card);
+    if(rec){
+      const box=document.createElement("div");box.className="extCard";
+      const t=document.createElement("h4");t.textContent=entry.name+" permissions";
+      box.appendChild(t);
+      entry.permissions.forEach(p=>{
+        const r=document.createElement("div");r.className="row";
+        const lab=document.createElement("small");
+        lab.textContent=(rec.permissions.includes(p)?"✓ ":"✕ ")+
+          (KatExt.EXT_PERMISSION_TEXT[p]||p);
+        r.appendChild(lab);
+        if(rec.permissions.includes(p)){
+          const rv=document.createElement("button");rv.textContent="Revoke";
+          rv.onclick=()=>{const ns=KatExt.extRevokePermission(extState(),entry.id,p);
+            if(ns){extSave(ns);banner("Permission revoked: "+p)}};
+          r.appendChild(rv);
+        }
+        box.appendChild(r);
+      });
+      set.appendChild(box);
+    }
+  });
+  if(!anyInstalled)set.innerHTML="<p><small>Nothing installed yet.</small></p>";
 }
 async function walletConnect(){
   if(current&&currentVerdict!=="verified"){
-    $("walletPanel").style.display="block";showHomeKeepBadge();
-    return banner("Wallet blocked on this name: not VERIFIED (degraded/conflict) — only one gateway confirmed it, so connecting here could be tricked. You can still install the extension below; connect from Home or a VERIFIED site. After the RAK gateway v2.3 CORS install, this page can reach VERIFIED.",true);
+    return banner("Wallet blocked on this name: not VERIFIED (degraded/conflict). Connect from Home or a VERIFIED site.",true);
   }
-  const prov=refreshWallet();
-  if(walletConnected&&prov){try{await prov.disconnect()}catch(e){}walletConnected=null;refreshWallet();return banner("Wallet disconnected.")}
-  if(!prov){$("walletPanel").style.display="block";showHomeKeepBadge();
-    return banner("No KAT extension yet — download + load-unpacked steps are open below. KATINET holds no keys or seed.");}
-  try{const accts=await prov.requestAccounts(["kat:testnet"]);
-    walletConnected=(accts&&accts[0])||"address hidden";refreshWallet();
-    banner("Wallet connected: "+walletConnected+" — signing always confirmed in the extension, never here.");
-  }catch(e){banner("Wallet connect declined, locked, or unavailable. Unlock the KAT extension and try again.",true)}
+  if(walletConnected){walletConnected=null;extAccountApproved=false;refreshWallet();
+    return banner("Wallet disconnected.")}
+  const rec=katWalletRec();
+  if(!rec){await extInstallFlow("kat-wallet");
+    if(katWalletRec())extOpenRuntime("kat-wallet");return}
+  if(!rec.enabled){const s=KatExt.extSetEnabled(extState(),"kat-wallet",true);
+    if(s)extSave(s);banner("KAT Wallet enabled ✓")}
+  extOpenRuntime("kat-wallet");
 }
 $("walletBtn").onclick=()=>{const p=$("walletPanel");
   p.style.display=p.style.display==="block"?"none":"block";showHomeKeepBadge();refreshWallet()};
 $("walletConnect").onclick=walletConnect;
-$("walletRecheck").onclick=()=>{refreshWallet();banner(katProvider(window)?"KAT extension detected ✓":"Still not detected — finish Load unpacked, then re-check.")};
-const kwCopyText=t=>{try{navigator.clipboard.writeText(t);
-  banner("Copied "+t+" — paste it in the address bar and press Enter.")}catch(e){
-  banner("Copy failed — type "+t+" in the address bar yourself.",true)}};
-$("kwCopyChrome").onclick=()=>kwCopyText("chrome://extensions");
-$("kwCopyEdge").onclick=()=>kwCopyText("edge://extensions");
-function kwDetectTick(){const p=katProvider(window);
-  const el=$("kwDetect");if(el)el.innerHTML="<small>Live detection: "+
-    (p?"<b style='color:var(--green)'>KAT extension detected ✓ — tap Connect KAT Wallet.</b>"
-      :"not detected yet — finish Load unpacked above, then refresh this tab.")+"</small>";
-  if(p)refreshWallet();}
-setInterval(kwDetectTick,2000);kwDetectTick();
-window.addEventListener("katordinals#initialized",refreshWallet);
+$("walletManage").onclick=()=>{$("extPanel").style.display="block";renderExtensions()};
+$("extBtn").onclick=()=>{const p=$("extPanel");
+  p.style.display=p.style.display==="block"?"none":"block";renderExtensions()};
+$("extClose").onclick=()=>{$("extPanel").style.display="none"};
+$("extRuntimeClose").onclick=()=>{$("extRuntimePanel").style.display="none";
+  $("extFrame").removeAttribute("srcdoc");extNonce=null};
+const kwExtBtn=$("kwExtensionsBtn");
+if(kwExtBtn)kwExtBtn.onclick=()=>{$("extPanel").style.display="block";renderExtensions()};
+renderExtensions();
 
 /* ---- built-in web wallet (testnet, encrypted local vault) ---- */
 const BI_KEY="kati.builtInVault.v1"; /* legacy single vault, migrated on read */
