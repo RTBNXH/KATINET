@@ -570,4 +570,50 @@ eq(deepLinkSite("?open=evil.example"),null);
 eq(deepLinkSite(""),null);
 for (const x of ["siteConnected.which===\"ext\")siteConnected=null","ewView(\"ewViewSend\")"])
   { assert.ok(html.includes(x), "missing session/prefill " + x); n++; }
+/* Extension Wallet onboarding (Ivan 2026-12-10, fixed 2026-12-30):
+   Create/Import -> 12/24 -> words once -> "I've saved these" -> words
+   disappear from DOM -> confirm exactly 3 random positions ->
+   password + confirm -> straight in. Same sequence as Web Wallet. */
+{ const setup = html.slice(html.indexOf('id="ewSetup"'), html.indexOf('id="ewMain"'));
+  const order = ['data-ewwc="12"', 'data-ewwc="24"', 'id="ewWordList"',
+    'id="ewSavedBtn">I\'ve saved these', 'id="ewStepConfirm"',
+    "enter these 3 words", 'id="ewConfirmBtn"',
+    'id="ewStepPassword"', 'id="ewPw1"', 'id="ewPw2"', 'id="ewSaveBtn"'];
+  let at = -1;
+  for (const x of order) { const i = setup.indexOf(x);
+    assert.ok(i > at, "ew onboarding out of order/missing: " + x); at = i; n++; }
+  assert.ok(!setup.includes("ewGenOut") && !html.includes("ewGenBtn"),
+    "old one-screen generate+save flow must be gone"); n++;
+  /* password fields live only in the password step, not beside words */
+  assert.ok(setup.indexOf('id="ewPw1"') > setup.indexOf('id="ewStepPassword"')); n++;
+  const ewJs = html.slice(html.indexOf("standalone extension wallet actions"),
+    html.indexOf('$("ewLockBtn")'));
+  const saved = ewJs.slice(ewJs.indexOf('$("ewSavedBtn")'),
+    ewJs.indexOf('$("ewConfirmBtn")'));
+  assert.ok(saved.indexOf("ewClearWordsDom()") >= 0 &&
+    saved.indexOf("ewClearWordsDom()") < saved.indexOf("pickConfirmPositions(words.length,3)"),
+    "words must leave DOM before confirm positions are picked"); n++;
+  assert.ok(ewJs.includes('$("ewWordList").innerHTML=""'),
+    "word list DOM must be emptied, not just hidden"); n++;
+  assert.ok(ewJs.includes("ewConfirmPos.length!==3") &&
+    ewJs.includes("checkConfirmWords(ewGenMnemonic,ewConfirmPos,answers)")); n++;
+  /* password step reachable only from confirm (create) or import */
+  eq((ewJs.match(/ewStep\("ewStepPassword"\)/g) || []).length, 2);
+  /* save is fail-closed until confirm/import completed */
+  assert.ok(ewJs.includes("if(!ewConfirmed||!ewPendingMnemonic)")); n++;
+  assert.ok(!ewJs.includes("ewGenMnemonic||"),
+    "save must not bypass confirm via generated words"); n++;
+  /* functional: exactly 3 distinct in-range positions, 12 and 24 words */
+  for (const wc of [12, 24]) {
+    const m = KatWallet.generateMnemonic(wc), words = m.split(" ");
+    eq(words.length, wc);
+    for (let t = 0; t < 25; t++) {
+      const pos = KatWallet.pickConfirmPositions(wc, 3);
+      eq(pos.length, 3); eq(new Set(pos).size, 3);
+      assert.ok(pos.every(p => p >= 0 && p < wc)); n++;
+      eq(KatWallet.checkConfirmWords(m, pos, pos.map(p => words[p])), true);
+      eq(KatWallet.checkConfirmWords(m, pos, ["wrongword", "wrongword", "wrongword"]), false);
+    }
+  } }
+
 console.log("KATI tests PASS", n + "/" + n);

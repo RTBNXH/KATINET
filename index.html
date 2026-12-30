@@ -196,14 +196,38 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
    <button class="kwBig" id="ewUnlockBtn" style="display:none">Unlock</button>
   </div>
   <div id="ewSetup" style="display:none">
-   <textarea class="kwField" id="ewWords" rows="3" placeholder="Recovery words (import) — or leave empty and tap Generate" autocomplete="off"></textarea>
-   <button class="kwGhost" id="ewGenBtn">Generate 12 words (shown once — write them down)</button>
-   <p id="ewGenOut" class="kwWarn" style="display:none"></p>
-   <input class="kwField" id="ewName" placeholder="Wallet name (e.g. Account 1)" maxlength="40" autocomplete="off">
-   <input class="kwField" id="ewPass" type="password" placeholder="BIP39 passphrase (only if the old wallet used one)" autocomplete="off">
-   <input class="kwField" id="ewPw1" type="password" placeholder="New password (8+ characters)">
-   <input class="kwField" id="ewPw2" type="password" placeholder="Confirm password">
-   <button class="kwBig" id="ewSaveBtn">Save encrypted vault + open</button>
+   <!-- Ivan onboarding (2026-12-10), same sequence as Web Wallet:
+        Create/Import -> 12/24 -> words once -> "I've saved these" ->
+        words disappear -> confirm exactly 3 random positions ->
+        password + confirm -> straight in. -->
+   <div id="ewStepWords">
+    <div id="ewCreateWords" style="display:none">
+     <p>Recovery words:</p>
+     <p><button data-ewwc="12">12 words</button> <button data-ewwc="24">24 words</button></p>
+     <div id="ewWordsOnce" style="display:none">
+      <p class="kwWarn"><b>Write these down offline. Shown once.</b> Anyone with these words controls the wallet. KATINET can never recover them for you.</p>
+      <ol id="ewWordList" class="kwWords"></ol>
+      <button class="kwBig" id="ewSavedBtn">I've saved these</button>
+     </div>
+    </div>
+    <div id="ewImportWords" style="display:none">
+     <textarea class="kwField" id="ewWords" rows="3" placeholder="12 or 24 words, space separated" autocomplete="off"></textarea>
+     <button class="kwBig" id="ewImportGo">Import</button>
+    </div>
+   </div>
+   <div id="ewStepConfirm" style="display:none">
+    <p>Confirm your backup — enter these 3 words:</p>
+    <div id="ewConfirmFields"></div>
+    <button class="kwBig" id="ewConfirmBtn">Confirm</button>
+   </div>
+   <div id="ewStepPassword" style="display:none">
+    <p>Name your wallet + set password</p>
+    <input class="kwField" id="ewName" placeholder="Wallet name (e.g. Account 1)" maxlength="40" autocomplete="off">
+    <input class="kwField" id="ewPass" type="password" placeholder="BIP39 passphrase (only if the old wallet used one)" autocomplete="off">
+    <input class="kwField" id="ewPw1" type="password" placeholder="New password (8+ characters)" autocomplete="new-password">
+    <input class="kwField" id="ewPw2" type="password" placeholder="Confirm password" autocomplete="new-password">
+    <button class="kwBig" id="ewSaveBtn">Set password + open wallet</button>
+   </div>
    <button class="kwGhost" id="ewSetupBack">← Back</button>
   </div>
   <div id="ewMain" style="display:none">
@@ -1566,7 +1590,7 @@ async function extPackFlow(){
 }
 /* ---- Standalone extension wallet: own vault, independent of Web Wallet ---- */
 const EW_KEY="kati.extWalletVault.v1";
-let ewWallet=null,ewGenMnemonic=null,ewDatas=[],ewFeeRate=1,ewName="Account 1";
+let ewWallet=null,ewGenMnemonic=null,ewPendingMnemonic=null,ewConfirmPos=[],ewConfirmed=false,ewDatas=[],ewFeeRate=1,ewName="Account 1";
 let ewAddrType="p2tr"; /* launch Taproot every time (Ivan) */
 let ewScan={found:[],complete:false,running:false,scanned:0,total:0,errors:0};
 const EW_SCAN_KEY="kati.extScan.v1";
@@ -1785,17 +1809,61 @@ document.addEventListener("keydown",e=>{
     $("builtInPanel").style.display="block";if(typeof biRefreshHome==="function")biRefreshHome()}
   else if(e.key==="Escape"){$("extMenu").style.display="none";
     $("extManager").style.display="none"}});
-/* standalone extension wallet actions */
-$("ewCreateBtn").onclick=()=>{ewGenMnemonic=null;$("ewWords").value="";
-  $("ewGenOut").style.display="none";ewShow("ewSetup")};
-$("ewImportBtn").onclick=()=>{ewGenMnemonic=null;$("ewGenOut").style.display="none";ewShow("ewSetup")};
-$("ewSetupBack").onclick=ewRefreshHome;
-$("ewGenBtn").onclick=()=>{ewGenMnemonic=KatWallet.generateMnemonic(12);
-  const o=$("ewGenOut");o.style.display="block";
-  o.textContent="Write these 12 words down offline, shown once: "+ewGenMnemonic;
-  $("ewWords").value=""};
+/* standalone extension wallet actions — Ivan onboarding sequence,
+   identical to Web Wallet: words once -> "I've saved these" -> words
+   disappear from DOM -> confirm exactly 3 random positions ->
+   password + confirm -> straight in. Import skips the backup confirm
+   (the words already exist) and goes to the password step. */
+function ewStep(id){["ewStepWords","ewStepConfirm","ewStepPassword"].forEach(x=>
+  $(x).style.display=x===id?"block":"none")}
+function ewClearWordsDom(){$("ewWordList").innerHTML="";
+  $("ewWordsOnce").style.display="none";$("ewConfirmFields").innerHTML=""}
+function ewResetSetup(){ewGenMnemonic=null;ewPendingMnemonic=null;
+  ewConfirmPos=[];ewConfirmed=false;ewClearWordsDom();$("ewWords").value=""}
+$("ewCreateBtn").onclick=()=>{ewResetSetup();
+  $("ewCreateWords").style.display="block";$("ewImportWords").style.display="none";
+  ewStep("ewStepWords");ewShow("ewSetup")};
+$("ewImportBtn").onclick=()=>{ewResetSetup();
+  $("ewCreateWords").style.display="none";$("ewImportWords").style.display="block";
+  ewStep("ewStepWords");ewShow("ewSetup")};
+$("ewSetupBack").onclick=()=>{ewResetSetup();ewRefreshHome()};
+document.querySelectorAll("[data-ewwc]").forEach(b=>b.onclick=()=>{
+  ewGenMnemonic=KatWallet.generateMnemonic(Number(b.dataset.ewwc));
+  ewPendingMnemonic=null;ewConfirmed=false;
+  const words=ewGenMnemonic.split(" ");
+  $("ewWordList").innerHTML=words.map(w=>"<li>"+w+"</li>").join("");
+  $("ewWordsOnce").style.display="block";
+});
+$("ewSavedBtn").onclick=()=>{
+  if(!ewGenMnemonic)return banner("Generate your recovery words first.",true);
+  const words=ewGenMnemonic.split(" ");
+  ewClearWordsDom(); /* words disappear from DOM before confirm */
+  ewConfirmPos=KatWallet.pickConfirmPositions(words.length,3);
+  $("ewConfirmFields").innerHTML=ewConfirmPos.map((pos,i)=>
+    '<p>Word #'+(pos+1)+' <input id="ewC'+i+'" class="kwField" autocomplete="off"></p>').join("");
+  ewStep("ewStepConfirm");
+};
+$("ewConfirmBtn").onclick=()=>{
+  const answers=ewConfirmPos.map((_,i)=>$("ewC"+i).value);
+  if(ewConfirmPos.length!==3||
+     !KatWallet.checkConfirmWords(ewGenMnemonic,ewConfirmPos,answers))
+    return banner("Those 3 words don't match your backup. Check your written copy — wallet not created yet.",true);
+  ewPendingMnemonic=ewGenMnemonic;ewGenMnemonic=null;ewConfirmed=true;
+  $("ewConfirmFields").innerHTML="";ewStep("ewStepPassword");
+};
+$("ewImportGo").onclick=()=>{
+  const m=$("ewWords").value.trim().toLowerCase().split(/\s+/).join(" ");
+  const v=KatWallet.validateMnemonic(m);
+  if(!(v===true||(v&&v.valid)))return banner("Import failed: "+((v&&v.error)||"invalid words"),true);
+  if(![12,24].includes(m.split(" ").length))
+    return banner("Import needs 12 or 24 words.",true);
+  ewPendingMnemonic=m;ewGenMnemonic=null;ewConfirmed=true;
+  $("ewWords").value="";ewStep("ewStepPassword");
+};
 $("ewSaveBtn").onclick=async()=>{
-  const m=(ewGenMnemonic||$("ewWords").value.trim().toLowerCase().replace(/\s+/g," "));
+  if(!ewConfirmed||!ewPendingMnemonic)
+    return banner("Confirm your backup first — wallet not created yet.",true);
+  const m=ewPendingMnemonic;
   const p1=$("ewPw1").value,p2=$("ewPw2").value,pass=$("ewPass").value;
   const v=KatWallet.validateMnemonic(m);
   if(!(v===true||(v&&v.valid))||![12,24].includes(m.split(" ").length))
@@ -1807,8 +1875,8 @@ $("ewSaveBtn").onclick=async()=>{
     store.set(EW_KEY,vault);try{localStorage.removeItem(EW_SCAN_KEY)}catch(e){}
     ewWallet=new KatWallet.Wallet({mnemonic:m,network:"katTest",passphrase:pass});
     ewAddrType="p2tr";
-    ewGenMnemonic=null;$("ewWords").value="";$("ewPass").value="";$("ewPw1").value=$("ewPw2").value="";
-    $("ewGenOut").style.display="none";ewShow("ewMain");await ewRender();
+    ewResetSetup();$("ewPass").value="";$("ewPw1").value=$("ewPw2").value="";
+    ewShow("ewMain");await ewRender();
     banner("Extension wallet ready — own vault, testnet. Your written words are the only recovery.");
   }catch(e){banner("Extension wallet creation failed: "+e.message,true)}};
 $("ewUnlockBtn").onclick=async()=>{
