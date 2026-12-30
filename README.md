@@ -250,3 +250,14 @@ Web honest limit: a page cannot take over the browser new-tab page — set
 KATINET as homepage or use a new-tab redirect extension (instructions on
 the home page); internal tabs work either way. Switching tabs reloads the
 site; wallet session re-checks per verified site.
+
+## Settings + active wallet (2026-12-30)
+⚙ Settings is tabbed sections (Wallet / Security / Decentralized / Tabs /
+Node) — no doomscroll. Wallet tab combines Web Wallet + Extension Wallet:
+one is **active/focused**, the other stays **off** until switch/close; sites
+connect to the active wallet (explicit site preference honored). Security
+section explains sandbox CSP, 3-gateway witness cross-check, fail-closed
+verdicts, address-only site access; Decentralized explains gateways/join/
+opt-in local node. KATEX v5 (connect fix, live-data bridge, 65,536 B
+compression modal auto/manual + mini preview + save/use-for-inscribe,
+~64,000 B envelope target) verified on gateway2+3, reconciliation exact.

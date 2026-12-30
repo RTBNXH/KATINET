@@ -163,7 +163,7 @@ html.perfHidden *,html.perfHidden *::before,html.perfHidden *::after{animation-p
 <input id="addr" placeholder="name.kat  ·  name.exchange  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
 <button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
-<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" hidden title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="inspectBtn">Inspect</button>
+<button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" hidden title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="settingsBtn" title="KATINET Settings">⚙</button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
@@ -316,6 +316,12 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
  </div>
 </div>
 
+<div id="settingsModal" style="display:none;position:fixed;inset:0;z-index:92;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:14px">
+<div class="box" style="background:#14141f;border:1px solid #33334a;border-radius:18px;padding:18px;max-width:640px;width:100%;max-height:88dvh;overflow:auto">
+<div style="display:flex;align-items:center"><h3 style="flex:1;margin:0">KATINET Settings</h3><button id="settingsClose" class="kwGhost">✕</button></div>
+<div id="settingsTabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:14px 0"></div>
+<div id="settingsBody"></div>
+</div></div>
 <div id="connectModal" style="display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:16px"><div class="box" style="background:#14141f;border:1px solid #33334a;border-radius:16px;padding:20px;max-width:420px;width:100%">
  <h3 id="connectTitle">Connect wallet</h3>
  <p id="connectBody"><small>Choose which wallet to connect. The site only sees your receive address — never your seed, password, or vault. Nothing is signed by connecting.</small></p>
@@ -1063,6 +1069,40 @@ document.addEventListener("keydown",e=>{
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="w"){e.preventDefault();closeTab(kactive)}
  if(e.ctrlKey&&e.key==="Tab"){e.preventDefault();switchTab((kactive+1)%ktabs.length)}});
 renderTabs();
+/* ---- Settings: tabbed sections, no doomscroll ---- */
+let activeWallet=store.get("kati.activeWallet","web"); /* web|ext, one focused */
+const SETTINGS_SECTIONS={
+ "Wallet":()=>'<p><small>One wallet is <b>active/focused</b> at a time. The other stays <b>off</b> (panel closed, not used for site connect/sign review) until you switch or close the active one. Both vaults stay encrypted on this device; switching never moves funds or seeds.</small></p>'+
+  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+
+  '<button class="kwBig" id="setWalletWeb" '+(activeWallet==="web"?'':'style="opacity:.55"')+'>🌐 Web Wallet '+(activeWallet==="web"?'● ACTIVE':'○ off')+'</button>'+
+  '<button class="kwBig" id="setWalletExt" '+(activeWallet==="ext"?'':'style="opacity:.55"')+'>🧩 Extension Wallet '+(activeWallet==="ext"?'● ACTIVE':'○ off')+'</button></div>'+
+  '<p><small>Sites connect to the active wallet only. Desktop/Pi/Portable sign on their device; TV watch-only, phone approves. Protected inscription UTXOs are never spent.</small></p>',
+ "Security":()=>'<p><small><b>How KATINET protects you:</b></small></p><ul><small>'+
+  '<li>Sites run <b>sandboxed</b>: opaque origin, CSP <code>connect-src none</code> — no network, no storage, no keys. Live data + wallet go through the shell bridge (nonce-checked, allowlisted).</li>'+
+  '<li><b>Cross-check:</b> 3 gateways, genesis pinned, RAK witness pubkeys pinned. VERIFIED = 2+ incl. witness agree; DEGRADED/CONFLICT = wallet blocked, fail-closed.</li>'+
+  '<li>Site sees only your <b>receive address</b> after you approve. Seed/password/vault never leave the wallet; signing only in wallet review.</li>'+
+  '<li>Only traditional domain allowed: <b>8ie8ieengine.xyz</b>. Lookalikes/IPs/localhost blocked. No telemetry, no auto-update (signed notify-only pending Ivan key).</li>'+
+  '<li>Session: connected while page + wallet stay open; lock/close ends it.</li></small></ul>',
+ "Decentralized":()=>'<p><small><b>Not one server:</b> AWS gateway1 + two RAK witness gateways (gateway2/3) cross-check every name. Anyone can join testnet: light wallet, full node, or witness gateway (Join Network). Desktop app can run an opt-in local node (off by default, RPC localhost-only). Names are a KAT testnet registry — not ICANN/DNS. Mainnet NO-GO until Phase 2 + independent audit.</small></p>',
+ "Tabs":()=>'<p><small>KATINET internal tabs are ours: + new tab, ✕ close, persisted on-device. Desktop app: Ctrl+T/W/Tab. Web limit: a page cannot take over the browser new-tab — set KATINET as homepage or use a new-tab redirect extension (home page instructions).</small></p><button class="kwBig" id="setNewTab">+ New KATINET tab</button>',
+ "Node":()=>'<p><small>Local node is desktop-app only, strict opt-in, never auto-starts. Web portal: lightweight gateway-only, zero daemon/ports. '+(typeof KATI_DESKTOP_RUNTIME!=="undefined"&&KATI_DESKTOP_RUNTIME?'Use ⚙ Settings node panel in the app.':'Install the desktop/Pi app for node options.')+'</small></p>'};
+function openSettings(section){section=section||"Wallet";
+ const tabs=$("settingsTabs");tabs.innerHTML="";
+ Object.keys(SETTINGS_SECTIONS).forEach(k=>{const b=document.createElement("button");
+  b.textContent=k;b.className=k===section?"kwBig":"kwGhost";b.style.width="auto";b.style.padding="8px 14px";
+  b.onclick=()=>openSettings(k);tabs.appendChild(b)});
+ $("settingsBody").innerHTML=SETTINGS_SECTIONS[section]();
+ $("settingsModal").style.display="flex";
+ const w=$("setWalletWeb"),x=$("setWalletExt"),nt=$("setNewTab");
+ if(w)w.onclick=()=>setActiveWallet("web");if(x)x.onclick=()=>setActiveWallet("ext");
+ if(nt)nt.onclick=()=>{$("settingsModal").style.display="none";newTab()}}
+function setActiveWallet(which){activeWallet=which;store.set("kati.activeWallet",which);
+ if(which==="web"){$("extRuntimePanel").style.display="none";openWalletPanel("web")}
+ else{$("builtInPanel").style.display="none";openWalletPanel("ext")}
+ banner((which==="web"?"Web Wallet":"Extension Wallet")+" is now the active wallet. The other stays off until you switch/close.");
+ openSettings("Wallet")}
+$("settingsBtn").onclick=()=>openSettings("Wallet");
+$("settingsClose").onclick=()=>$("settingsModal").style.display="none";
 function navigate(raw,push=true){
  if(ktabs[kactive]){ktabs[kactive].addr=raw;ktabs[kactive].title=raw||"New Tab";renderTabs()}
   const p=parseAddress(raw);$("addr").value=raw;
@@ -1283,8 +1323,8 @@ window.addEventListener("message",async e=>{
   /* requestAccounts: user chooses Web Wallet or Extension Wallet */
   if(siteConnected&&siteConnected.site===current&&siteWalletAddress(siteConnected.which))
     return siteReply(v.id,true,[siteConnected.address]);
-  if(v.params.preferredWallet){ /* site already asked: go straight there */
-    const which=v.params.preferredWallet;
+  if(true){ /* active wallet focused; site preference honored if given */
+    const which=v.params.preferredWallet||activeWallet;
     if(finishSiteConnect(v.id,which))return;
     sitePending={id:v.id,which,site:current};
     openWalletPanel(which);
