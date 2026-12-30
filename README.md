@@ -241,3 +241,12 @@ This launch is recorded as a **classified Rare KAT milestone moment**
 (achievement paper trail, testnet only, no value implied; milestone tier is
 not sat rarity). KATI/KATEX native currencies are proposed, not etched —
 Ivan's supply approval first.
+
+## Internal tabs + new tab (2026-12-30)
+KATINET has its own tab bar (ours, not Firefox/Chrome): + new tab, close,
+switch, persisted on-device; new tab is the tailored KATINET home (emblem,
+speed-dial tiles, Join Network). Desktop app owns tabs incl. Ctrl+T/W/Tab.
+Web honest limit: a page cannot take over the browser new-tab page — set
+KATINET as homepage or use a new-tab redirect extension (instructions on
+the home page); internal tabs work either way. Switching tabs reloads the
+site; wallet session re-checks per verified site.
