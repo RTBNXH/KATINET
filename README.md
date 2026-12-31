@@ -9,8 +9,8 @@ KATINET is a browser for KAT dot-domains. Type `something.kat`,
 `something.nexthustle`, `something.kom`, `something.exchange` (KAT testnet registry namespaces:
 `.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise
 .hiphop .rap .rnb .music .video .movie .sexy .kati .katinet .katinternet
-.audio .cooperation .katordi .k .r .exchange .wiki .info .news
-.broadcast .newspaper .dictionary` — 30 namespaces; `.rnb` is R&B,
+.audio .cooperation .katordi .k .r .exchange .wiki .info .news .storage
+.broadcast .newspaper .dictionary` — 31 namespaces; `.rnb` is R&B,
 `.r&b` is invalid (`&` is not a label character) and is rejected with a
 hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
@@ -47,6 +47,15 @@ stay closed Ivan gates — joining opens none of them.
   KATINET never falls back to ICANN DNS for it. Claim/resolution still go
   through the KAT gateways/portal registry, so a gateway that has not
   enabled `.exchange` claims yet can still refuse or 404 a claim there.
+- **`.exchange` claim fee: 1000 KAT** (Ivan 2026-12-30). New first
+  claims from height **5337** must pay 1000 KAT (testnet: 1000 tKAT)
+  to Ivan's designated recipient in the same reveal tx; names claimed
+  at height <= 5336 are grandfathered and owner updates/transfers are
+  free. **Fail-closed:** Ivan has not designated the recipient yet, so
+  payment is locked and gateways reject (never index) unpaid new
+  .exchange claims — KATINET quotes the fee and the lock, invents no
+  recipient. Gateway v2.10 enforces it; portal/Forge + gateway1 must
+  quote/enforce the same before claims reopen.
 - **Marketplace/swap is not a full DEX**: Buy/Swap show marketplace listings
   at seller prices only — no AMM, order book, or liquidity pool, and no fake
   liquidity. **No USD/penny valuation is shown**: testnet KAT has no market
@@ -61,7 +70,7 @@ stay closed Ivan gates — joining opens none of them.
   KatRune; that was **not approved and is not in this build**.
 
 ## How it works
-1. Address bar: any claimable name in all 30 namespaces (`name.kat`, `name.exchange`,
+1. Address bar: any claimable name in all 31 namespaces (`name.kat`, `name.exchange`,
    `name.hiphop`, `kati://name.nexthustle`, `www.name.kat`) opens full-screen.
    The **only traditional domain allowed is Ivan's `8ie8ieengine.xyz`**
    (`www.` normalizes to the apex; subdomains are internal services and do
@@ -214,7 +223,8 @@ Wallet — the user chooses which to open.
   labels in panel, guide, and README: testnet coins no value, Phase 2
   mainnet NO-GO, Block 1/premine/public node source closed. No external
   links added — address-bar lock and CSP unchanged.
-- 2026-12-30: knowledge/media namespaces added (Ivan): `.wiki .info .news .broadcast .newspaper .dictionary` — 30 namespaces total. Encyclopedia/reference publishing is **KATIPEDIA** (our name, not Wikipedia); `.news/.broadcast/.newspaper` for news, broadcasting and papers. Claim in portal/Forge, publish a site, open in KATINET. Registry-only, not ICANN/DNS; gateway claim/index support must enable the same six before claims resolve everywhere.
+- 2026-12-30: knowledge/media namespaces added (Ivan): `.wiki .info .news .broadcast .newspaper .dictionary` — 31 namespaces total. Encyclopedia/reference publishing is **KATIPEDIA** (our name, not Wikipedia); `.news/.broadcast/.newspaper` for news, broadcasting and papers. Claim in portal/Forge, publish a site, open in KATINET. Registry-only, not ICANN/DNS; gateway claim/index support must enable the same six before claims resolve everywhere.
+- 2026-12-30: home explainer moved behind a mini circle **i** info icon in the header (tap to read, ✕/Done/Esc/backdrop to close) — no wall of text on the home screen. Circled controls verified functional: **Go** opens/searches the typed KAT name, **☰** opens history/bookmarks as a proper overlay (was buried in the home view, invisible over an open site), **Web Wallet** and **Extensions** open their panels; mobile touch targets enlarged, Web Wallet/Extensions share the row without clipping.
 - 2026-12-29: K token icon replaced with the transparent KAT emblem everywhere the main KAT token is represented (wallet/extension/asset cards); `.exchange` added as 24th KAT testnet registry namespace (address bar + claim, honest not-ICANN/DNS); marketplace/swap labeled not a full DEX, no USD/penny valuation shown.
 
 ## Pi performance (2026-12-30)
@@ -260,13 +270,26 @@ This launch is recorded as a **classified Rare KAT milestone moment**
 not sat rarity). KATI/KATEX native currencies are proposed, not etched —
 Ivan's supply approval first.
 
-## Internal tabs + new tab (2026-12-30)
-KATINET has its own tab bar (ours, not Firefox/Chrome): + new tab, close,
-switch, persisted on-device; new tab is the tailored KATINET home (emblem,
-speed-dial tiles, Join Network). Desktop app owns tabs incl. Ctrl+T/W/Tab.
-Web honest limit: a page cannot take over the browser new-tab page — set
-KATINET as homepage or use a new-tab redirect extension (instructions on
-the home page); internal tabs work either way. Switching tabs reloads the
+## Internal windows + tabs (2026-12-30, v0.3.1)
+KATINET windows only (Ivan: "when i add new window in the katinternet
+browser it opens another browser. i only want katinternet windows
+nothing else" + "EXE still uses another browser supposed own browser
+native"). The Windows EXE is now KATINET's OWN native Win32 window
+hosting a WebView2 control — no Edge/Chrome/Firefox window/tab strip/
+address bar; new-window requests denied natively, main-frame navigation
+locked to the shell (app-mode/default-browser fallback only if the
+WebView2 runtime is missing, labeled). Inside, ⧉/Ctrl+N opens an
+internal KATINET window (its own tab set, window switcher in the tab
+bar), +/Ctrl+T an internal tab, Ctrl+W close tab, Ctrl+Shift+W close
+window; `window.open`, target=_blank, Ctrl/middle-click all route to
+internal KATINET windows/tabs or block with the reason — nothing spawns
+another browser. Pi opens a standalone Chromium app window; Android
+WebView denies popup/multiple windows and external main-frame
+navigation; Tauri denies new windows. Web honest limit: Firefox/Chrome
+reserve Ctrl+N/Ctrl+T for themselves, so on the web use the ⧉/+ buttons
+(or set KATINET as homepage); the installed app owns every window.
+New tab/window is the tailored KATINET home (emblem, speed-dial tiles,
+Join Network), persisted on-device. Switching tabs reloads the
 site; wallet session re-checks per verified site.
 
 ## Settings + active wallet (2026-12-30)

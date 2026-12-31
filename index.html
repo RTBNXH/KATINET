@@ -147,35 +147,48 @@ html.piPerf .tile,html.piPerf .mgrCard{content-visibility:auto;contain-intrinsic
 html.piPerf *{scroll-behavior:auto!important}
 html.perfHidden *,html.perfHidden *::before,html.perfHidden *::after{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Info icon + panel (Ivan 2026-12-30): long explainer behind a mini circle, tap to open, close when done */
+#infoBtn{width:30px;height:30px;min-width:30px;border-radius:50%;padding:0;font-size:16px;font-weight:800;line-height:1;color:var(--cyan);border:1px solid var(--cyan);background:transparent;cursor:pointer;flex:none}
+#infoPanel{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:14px;box-sizing:border-box}
+#infoPanel .card{background:#101018;border:1px solid #33334a;border-top:3px solid var(--red);border-radius:16px;max-width:560px;width:100%;max-height:86dvh;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 18px;box-sizing:border-box}
+#infoPanel h3{margin:0 34px 8px 0}#infoPanel p{line-height:1.55}
+#infoClose{float:right;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
+#histPanel{position:fixed;top:110px;right:10px;z-index:130;width:min(360px,94vw);max-height:70dvh;overflow:auto;background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);box-sizing:border-box}
+header{max-width:100vw;box-sizing:border-box}header button{min-height:38px;touch-action:manipulation}
+@media(max-width:640px){header{gap:5px;padding:6px}#addr{flex:1 1 130px;min-width:0}#builtInBtn,#extBtn{flex:1 1 42%}#go{flex:none;font-weight:800}}
 #tabbar{display:flex;gap:4px;align-items:end;padding:6px 8px 0;background:#0a0a12;overflow-x:auto;scrollbar-width:none}
 .ktab{display:flex;align-items:center;gap:7px;max-width:210px;min-width:110px;padding:8px 10px;border:1px solid #2a2a3d;border-bottom:0;border-radius:12px 12px 0 0;background:#14141f;color:#aeb9be;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ktab.on{background:#1d1020;color:#fff;border-color:var(--red);box-shadow:inset 0 2px 0 var(--red)}
 .ktab .t{overflow:hidden;text-overflow:ellipsis;flex:1}
 .ktab .x{border:0;background:none;color:#8fa0a7;cursor:pointer;padding:0 2px}
-#newTabBtn{border:1px solid #2a2a3d;background:#14141f;color:#19e3ff;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer;flex:none}
+#newTabBtn,#newWindowBtn{border:1px solid #2a2a3d;background:#14141f;color:#19e3ff;border-radius:10px;width:34px;height:34px;font-size:18px;cursor:pointer;flex:none}
+.kwin{border:1px solid #2a2a3d;background:#0d0d16;color:#8fa0a7;border-radius:10px;height:34px;padding:0 9px;font-size:12px;font-weight:800;cursor:pointer;flex:none}
+.kwin.on{color:#fff;border-color:var(--red);background:#1d1020}
 @media(max-width:640px){.ktab{min-width:86px;max-width:140px}}
 </style></head><body>
-<nav id="tabbar" aria-label="KATINET tabs"><span id="tabList" style="display:contents"></span><button id="newTabBtn" title="New KATINET tab (Ctrl+T in desktop app)">+</button></nav>
+<nav id="tabbar" aria-label="KATINET windows and tabs"><span id="winList" style="display:contents"></span><button id="newWindowBtn" title="New KATINET window — stays inside KATINET, never another browser (Ctrl+N in desktop app)">⧉</button><span id="tabList" style="display:contents"></span><button id="newTabBtn" title="New KATINET tab (Ctrl+T in desktop app)">+</button></nav>
 <header>
 <span class="katEmblem hd" role="img" aria-label="KAT emblem" title="KAT — Killah Audio Tools"></span>
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
 <button id="reload" title="Reload">⟳</button><button id="home" title="Home">⌂</button>
 <input id="addr" placeholder="name.kat  ·  name.exchange  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
-<button id="go">Go</button><span id="badge" class="b-neutral">TESTNET</span>
-<button id="star" title="Bookmark">☆</button><button id="histBtn" title="History">☰</button>
+<button id="go" title="Open the KAT name or search KAT names">Go</button><button id="infoBtn" title="About KATINET" aria-label="About KATINET">i</button><span id="badge" class="b-neutral">TESTNET</span>
+<button id="star" title="Bookmark">☆</button><button id="histBtn" title="Menu — history &amp; bookmarks (this device only)" aria-label="History and bookmarks menu">☰</button>
 <button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" hidden title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="settingsBtn" title="KATINET Settings">⚙</button><button id="inspectBtn">Inspect</button>
 </header>
 <div id="banner"></div>
 <main id="homeView">
 <div class="katEmblem hero" role="img" aria-label="KAT emblem"></div>
 <h1>KATI<i>NET</i></h1>
-<p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 30 namespaces, incl. .exchange, .wiki, .info, .news, .broadcast, .newspaper, .dictionary) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
-<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>, <b>.wiki</b>, <b>.info</b> and <b>.news</b>: a name.wiki / name.news here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain (or any ICANN/DNS domain), and it resolves only inside KATINET / KAT gateways / the portal. <b>.wiki .info .dictionary</b> are for encyclopedia / reference publishing (ours is <b>KATIPEDIA</b>), <b>.news .broadcast .newspaper</b> for news, broadcasting and papers — claim a name in the portal/Forge, publish your site, people open it here.
+<p><b>Katinternet</b> — KATI for short. Type a claimable KAT name and it opens full-screen. Tap the <b>i</b> circle up top for how it works.</p>
+<div id="infoPanel" role="dialog" aria-label="About KATINET"><div class="card"><button id="infoClose" title="Close" aria-label="Close info">✕</button><h3>About KATINET</h3><p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 31 namespaces, incl. .exchange, .wiki, .info, .news, .broadcast, .newspaper, .dictionary, .storage) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
+<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>, <b>.wiki</b>, <b>.info</b> and <b>.news</b>: a name.wiki / name.news here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain (or any ICANN/DNS domain), and it resolves only inside KATINET / KAT gateways / the portal. <b>.wiki .info .dictionary</b> are for encyclopedia / reference publishing (ours is <b>KATIPEDIA</b>), <b>.news .broadcast .newspaper</b> for news, broadcasting and papers — claim a name in the portal/Forge, publish your site, people open it here. <b>.exchange claims cost 1000 KAT</b> (new first claims from height 5337; names claimed earlier are grandfathered, owner updates free) — payment is <b>locked/fail-closed until Ivan designates the fee recipient</b>, so no .exchange claim can be paid or indexed yet.
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
+<button class="kwBig" id="infoDone">Done</button></div></div>
 <div class="tiles" id="tiles"></div>
 <details style="margin-top:12px"><summary><small>Make KATINET your new-tab / homepage</small></summary>
-<p><small><b>Desktop app:</b> KATINET owns its tabs — + button, Ctrl+T new tab, Ctrl+W close, Ctrl+Tab switch. No Firefox/Chrome tabs needed.</small></p>
-<p><small><b>Web version (honest limit):</b> a web page cannot take over your browser's new-tab page. Set homepage to this KATINET address (Firefox: Settings → Home → Homepage and new windows → Custom URL; Chrome: Settings → On startup / Appearance → Show home button), or install a new-tab redirect extension and point it here. Inside KATINET, use the KATINET tab bar above either way.</small></p></details>
+<p><small><b>Desktop app:</b> KATINET owns its windows and tabs — ⧉ new KATINET window, + new tab, Ctrl+N new window, Ctrl+T new tab, Ctrl+W close tab, Ctrl+Shift+W close window, Ctrl+Tab switch. New windows stay inside KATINET — no Firefox/Chrome window ever opens.</small></p>
+<p><small><b>Web version (honest limit):</b> a web page cannot take over your browser's new-tab/new-window keys (Ctrl+T/Ctrl+N are reserved by Firefox/Chrome). Use the ⧉ KATINET window button and + tab button above — those always stay inside KATINET — or install the desktop/Pi app, where KATINET owns every window. Set homepage to this KATINET address (Firefox: Settings → Home → Homepage and new windows → Custom URL; Chrome: Settings → On startup / Appearance → Show home button) so even a browser window lands here.</small></p></details>
 <button class="tile" id="joinTile" style="margin-top:12px"><b>Join Network</b><span>Join the KAT testnet: light wallet, full testnet node, or witness gateway. Testnet coins have no value; mainnet is NO-GO.</span></button>
 <details><summary><small>Network details</small></summary>
 <p><small id="gwline">Gateways: checking…</small></p>
@@ -606,7 +619,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
  <button class="kwBig" id="nodeConsentConfirm">I consent — enable local node</button>
  <button class="kwGhost" id="nodeConsentCancel">Cancel — keep node off</button>
 </div>
-<div class="panel" id="histPanel"><h3>History / bookmarks (this device only)</h3>
+<div class="panel" id="histPanel"><button id="histClose" title="Close" style="float:right">✕</button><h3>History / bookmarks (this device only)</h3>
 <ul id="histList"></ul><button id="clearHist">Clear history</button></div>
 <div class="panel" id="searchPanel"><h3>KAT name search (internal only)</h3><ul id="searchList"></ul></div>
 </main>
@@ -620,7 +633,7 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals",
  "hiphop","rap","rnb","music","video","movie","sexy","kati","katinet","katinternet",
  "audio","cooperation","katordi","k","r","exchange",
- "wiki","info","news","broadcast","newspaper","dictionary"]; /* Ivan 2026-12-29 batch + .exchange + 2026-12-30 knowledge/media batch (.wiki/.info/.news/.broadcast/.newspaper/.dictionary for encyclopedia, news, broadcasting, papers, dictionary publishing); 30 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange/.wiki/.info/.news) */
+ "wiki","info","news","broadcast","newspaper","dictionary","storage"]; /* Ivan 2026-12-29 batch + .exchange + 2026-12-30 knowledge/media batch (.wiki/.info/.news/.broadcast/.newspaper/.dictionary for encyclopedia, news, broadcasting, papers, dictionary publishing); 31 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange/.wiki/.info/.news) */
 const TLD_DISPLAY={rnb:".rnb (R&B)",nexthustle:".NextHustle"};
 const tldDisplay=t=>TLD_DISPLAY[t]||("."+t);
 const GATEWAYS=[
@@ -1030,7 +1043,7 @@ async function resolveName(name){
       ". Not rendering (fail-closed). Tap Inspect for evidence.",true);
   }else if(res.verdict==="notfound"){
     badge("NOT FOUND","b-neutral");showHomeKeepBadge();
-    banner(name+" is not claimed on KAT testnet (2+ gateways agree). Claiming happens in the portal/Forge, not here, and claims a KAT testnet registry name only — not an ICANN/DNS domain"+(name.endsWith(".exchange")?" (a KAT .exchange claim does not register an ICANN .exchange domain)":"")+".");
+    banner(name+" is not claimed on KAT testnet (2+ gateways agree). Claiming happens in the portal/Forge, not here, and claims a KAT testnet registry name only — not an ICANN/DNS domain"+(name.endsWith(".exchange")?" (a KAT .exchange claim does not register an ICANN .exchange domain). .exchange first claims cost 1000 KAT — payment locked/fail-closed until Ivan designates the fee recipient; unpaid claims are not indexed":"")+".");
   }else{
     badge("UNREACHABLE","b-error");showHomeKeepBadge();
     banner("Gateways unreachable from this origin (CORS allowlist or network). "+
@@ -1072,11 +1085,40 @@ function openTraditional(p){
   f.style.display="block";$("homeView").style.display="none";
   pushHistory(p.host);refreshWallet();
 }
-/* ---- KATINET internal tabs (ours, not Firefox/Chrome) ---- */
-let ktabs=store.get("kati.tabs",null),kactive=0;
-if(!Array.isArray(ktabs)||!ktabs.length)ktabs=[{title:"New Tab",addr:""}];
-function saveTabs(){store.set("kati.tabs",ktabs.slice(0,24))}
-function renderTabs(){const el=$("tabList");el.innerHTML="";
+/* ---- KATINET internal windows + tabs (ours, not Firefox/Chrome) ----
+   Ivan 2026-12-30: "when i add new window in the katinternet browser it
+   opens another browser. i only want katinternet windows nothing else."
+   A KATINET window is its own tab set inside this shell. New window,
+   Ctrl+N, window.open and target=_blank all route here — nothing in
+   KATINET ever spawns a Firefox/Chrome/other-browser window. */
+let kwindows=store.get("kati.windows",null),kwin=0;
+if(!Array.isArray(kwindows)||!kwindows.length){
+ const legacy=store.get("kati.tabs",null);
+ kwindows=[{tabs:(Array.isArray(legacy)&&legacy.length)?legacy:[{title:"New Tab",addr:""}],active:0}];}
+kwindows=kwindows.slice(0,12).map(w=>({tabs:(Array.isArray(w.tabs)&&w.tabs.length?w.tabs:[{title:"New Tab",addr:""}]).slice(0,24),
+ active:Math.max(0,Math.min(w.active||0,(w.tabs||[]).length-1))}));
+let ktabs=kwindows[0].tabs,kactive=kwindows[0].active;
+function saveTabs(){kwindows[kwin]={tabs:ktabs.slice(0,24),active:kactive};
+ store.set("kati.windows",kwindows);store.set("kati.tabs",ktabs.slice(0,24))}
+function renderWindows(){const el=$("winList");if(!el)return;el.innerHTML="";
+ kwindows.forEach((w,i)=>{const b=document.createElement("button");
+  b.className="kwin"+(i===kwin?" on":"");b.textContent="⧉ "+(i+1);
+  b.title="KATINET window "+(i+1)+" ("+w.tabs.length+" tab"+(w.tabs.length===1?"":"s")+")";
+  b.onclick=()=>switchWindow(i);el.appendChild(b)})}
+function showActiveTab(){const a=ktabs[kactive]&&ktabs[kactive].addr;
+ $("addr").value=a||"";if(a)navigate(a,false);else showHome()}
+function switchWindow(i){if(i===kwin||!kwindows[i])return;saveTabs();kwin=i;
+ ktabs=kwindows[i].tabs;kactive=kwindows[i].active;renderTabs();showActiveTab()}
+function newWindow(addr){saveTabs();
+ if(kwindows.length>=12){banner("KATINET window limit (12) — close a window first (Ctrl+Shift+W).");return}
+ kwindows.push({tabs:[{title:addr||"New Tab",addr:addr||""}],active:0});
+ kwin=kwindows.length-1;ktabs=kwindows[kwin].tabs;kactive=0;renderTabs();
+ if(addr){$("addr").value=addr;navigate(addr,false)}else{showHome();$("addr").value="";$("addr").focus()}
+ banner("New KATINET window "+(kwin+1)+" — inside KATINET, no other browser.")}
+function closeWindow(){if(kwindows.length<=1){newTab();return}
+ kwindows.splice(kwin,1);kwin=Math.max(0,Math.min(kwin,kwindows.length-1));
+ ktabs=kwindows[kwin].tabs;kactive=kwindows[kwin].active;renderTabs();showActiveTab()}
+function renderTabs(){renderWindows();const el=$("tabList");el.innerHTML="";
  ktabs.forEach((t,i)=>{const d=document.createElement("div");d.className="ktab"+(i===kactive?" on":"");
   d.innerHTML='<span aria-hidden="true">🐆</span><span class="t"></span><button class="x" title="Close tab">✕</button>';
   d.querySelector(".t").textContent=t.title||"New Tab";d.title=t.addr||"KATINET new tab";
@@ -1091,10 +1133,34 @@ function closeTab(i){ktabs.splice(i,1);if(!ktabs.length)ktabs=[{title:"New Tab",
  kactive=Math.max(0,Math.min(kactive,ktabs.length-1));renderTabs();
  const a=ktabs[kactive].addr;$("addr").value=a||"";if(a)navigate(a,false);else showHome()}
 $("newTabBtn").onclick=()=>newTab();
+$("newWindowBtn").onclick=()=>newWindow();
 document.addEventListener("keydown",e=>{
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="t"){e.preventDefault();newTab()}
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="w"){e.preventDefault();closeTab(kactive)}
+ const k=e.key.toLowerCase();
+ if((e.ctrlKey||e.metaKey)&&k==="n"){e.preventDefault();newWindow()}
+ if((e.ctrlKey||e.metaKey)&&k==="t"){e.preventDefault();newTab()}
+ if((e.ctrlKey||e.metaKey)&&e.shiftKey&&k==="w"){e.preventDefault();closeWindow()}
+ else if((e.ctrlKey||e.metaKey)&&k==="w"){e.preventDefault();closeTab(kactive)}
  if(e.ctrlKey&&e.key==="Tab"){e.preventDefault();switchTab((kactive+1)%ktabs.length)}});
+/* Popups / new-window links never leave KATINET: window.open and
+   target=_blank / Ctrl+click / middle-click become a KATINET tab (KAT
+   names) or are blocked with the reason (anything else). Inscribed
+   sites already cannot pop up: sandbox grants no popup permission. */
+window.open=function(url){const u=String(url||"").trim();
+ if(!u||u==="about:blank"){newWindow();return null}
+ const p=parseAddress(u.replace(/^https?:\/\//i,"").replace(/\/$/,""));
+ if(p.kind==="name"){newTab(p.name);return null}
+ if(p.kind==="traditional"){newTab(p.host);return null}
+ banner("Blocked: that link tried to open another browser/window. KATINET windows only — type a KAT name instead.");
+ return null};
+document.addEventListener("click",e=>{
+ const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+ const href=a.getAttribute("href")||"";
+ if(/^#/.test(href))return;
+ if(a.target==="_blank"||e.ctrlKey||e.metaKey||e.button===1){
+  e.preventDefault();window.open(href)}},true);
+document.addEventListener("auxclick",e=>{if(e.button!==1)return;
+ const a=e.target.closest&&e.target.closest("a[href]");if(!a)return;
+ e.preventDefault();window.open(a.getAttribute("href")||"")},true);
 renderTabs();
 /* ---- Settings: tabbed sections, no doomscroll ---- */
 let activeWallet=store.get("kati.activeWallet","web"); /* web|ext, one focused */
@@ -1111,7 +1177,7 @@ const SETTINGS_SECTIONS={
   '<li>Only traditional domain allowed: <b>8ie8ieengine.xyz</b>. Lookalikes/IPs/localhost blocked. No telemetry, no auto-update (signed notify-only pending Ivan key).</li>'+
   '<li>Session: connected while page + wallet stay open; lock/close ends it.</li></small></ul>',
  "Decentralized":()=>'<p><small><b>Not one server:</b> AWS gateway1 + two RAK witness gateways (gateway2/3) cross-check every name. Anyone can join testnet: light wallet, full node, or witness gateway (Join Network). Desktop app can run an opt-in local node (off by default, RPC localhost-only). Names are a KAT testnet registry — not ICANN/DNS. Mainnet NO-GO until Phase 2 + independent audit.</small></p>',
- "Tabs":()=>'<p><small>KATINET internal tabs are ours: + new tab, ✕ close, persisted on-device. Desktop app: Ctrl+T/W/Tab. Web limit: a page cannot take over the browser new-tab — set KATINET as homepage or use a new-tab redirect extension (home page instructions).</small></p><button class="kwBig" id="setNewTab">+ New KATINET tab</button>',
+ "Tabs":()=>'<p><small>KATINET windows and tabs are ours: ⧉ new KATINET window (its own tab set), + new tab, ✕ close, persisted on-device. Nothing opens another browser. Desktop app: Ctrl+N window, Ctrl+T tab, Ctrl+W close tab, Ctrl+Shift+W close window. Web limit: Firefox/Chrome reserve Ctrl+N/Ctrl+T for themselves — use the ⧉/+ buttons, or the desktop/Pi app where KATINET owns every window.</small></p><button class="kwBig" id="setNewTab">+ New KATINET tab</button>',
  "Node":()=>'<p><small>Local node is desktop-app only, strict opt-in, never auto-starts. Web portal: lightweight gateway-only, zero daemon/ports. '+(typeof KATI_DESKTOP_RUNTIME!=="undefined"&&KATI_DESKTOP_RUNTIME?'Use ⚙ Settings node panel in the app.':'Install the desktop/Pi app for node options.')+'</small></p>'};
 function openSettings(section){section=section||"Wallet";
  const tabs=$("settingsTabs");tabs.innerHTML="";
@@ -1145,6 +1211,11 @@ function navigate(raw,push=true){
   return search(p.q);
 }
 $("go").onclick=()=>navigate($("addr").value);
+$("infoBtn").onclick=()=>{$("infoPanel").style.display="flex"};
+const closeInfo=()=>{$("infoPanel").style.display="none"};
+$("infoClose").onclick=closeInfo;$("infoDone").onclick=closeInfo;
+$("infoPanel").addEventListener("click",e=>{if(e.target===$("infoPanel"))closeInfo()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeInfo();$("histPanel").style.display="none";$("extMenu").style.display="none"}});
 $("addr").addEventListener("keydown",e=>{if(e.key==="Enter")navigate($("addr").value)});
 $("home").onclick=()=>navigate("");
 $("reload").onclick=()=>{if(navIdx>=0)navigate(navStack[navIdx],false)};
@@ -1156,6 +1227,7 @@ $("star").onclick=()=>{if(!current)return banner("Open a site first, then bookma
   store.set("kati.bookmarks",b);renderHist();banner("Bookmarks updated (this device only).")};
 $("histBtn").onclick=()=>{const p=$("histPanel");
   p.style.display=p.style.display==="block"?"none":"block";renderHist()};
+$("histClose").onclick=()=>{$("histPanel").style.display="none"};
 $("clearHist").onclick=()=>{store.set("kati.history",[]);renderHist()};
 $("inspectBtn").onclick=()=>{const p=$("inspect");
   p.style.display=p.style.display==="block"?"none":"block";
