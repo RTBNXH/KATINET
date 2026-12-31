@@ -39,7 +39,7 @@ eq(parseAddress("alice.r&b").kind, "blocked");
 for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
   "katinet","katinternet","audio","cooperation","katordi","k","r"])
   eq(parseAddress("alice." + tld).kind, "name", tld);
-eq(TLDS.length, 30); eq(new Set(TLDS).size, 30); eq(TLDS.includes("exchange"), true);
+eq(TLDS.length, 31); eq(new Set(TLDS).size, 31); eq(TLDS.includes("storage"), true); eq(TLDS.includes("exchange"), true);
 // Ivan 2026-12-30 knowledge/media batch: encyclopedia/info/news/broadcast/paper/dictionary publishing
 for (const tld of ["wiki","info","news","broadcast","newspaper","dictionary"]) {
   eq(parseAddress("katipedia." + tld).kind, "name", tld);
@@ -500,8 +500,9 @@ eq(parseAddress("alice.exchange").kind, "name");
 eq(parseAddress("alice.exchange").tld, "exchange");
 eq(parseAddress("www.alice.exchange").name, "alice.exchange");
 eq(parseAddress("kati://alice.exchange/store").name, "alice.exchange");
-for (const x of ["all 30 namespaces", "name.exchange", "not ICANN, not DNS",
-  "does not register an ICANN/DNS .exchange domain",
+for (const x of ["all 31 namespaces", "name.exchange", "not ICANN, not DNS",
+  "does not register an ICANN/DNS .exchange domain", ".exchange claims cost 1000 KAT",
+  "payment locked/fail-closed until Ivan designates the fee recipient",
   "claims a KAT testnet registry name only",
   "Marketplace listings (not a full DEX)", "not a full DEX",
   "no AMM, order book, or liquidity pool", "no penny valuation",
@@ -523,7 +524,7 @@ assert.ok(!/full DEX(?! \(no AMM)/.test(html.replace(/not a full DEX/gi,"")),
 assert.ok(!/\$0\.01|penny (price|value) of|1 KAT =/.test(html),
   "penny valuation figure shown"); n++;
 const readme2 = fs.readFileSync(__dirname + "/../README.md", "utf8");
-for (const x of ["30 namespaces", ".exchange", ".wiki", ".news", "not a full DEX",
+for (const x of ["31 namespaces", ".exchange", ".wiki", ".news", "not a full DEX",
   "No USD/penny valuation", "transparent KAT emblem"])
   { assert.ok(readme2.includes(x), "README missing " + x); n++; }
 
@@ -621,5 +622,45 @@ for (const x of ["siteConnected.which===\"ext\")siteConnected=null","ewView(\"ew
       eq(KatWallet.checkConfirmWords(m, pos, ["wrongword", "wrongword", "wrongword"]), false);
     }
   } }
+
+/* KATINET windows only (Ivan 2026-12-30): new window never opens
+   another browser — internal windows, Ctrl+N, popup/link routing,
+   app-mode launchers, Android/Tauri denial. */
+for (const x of ["newWindowBtn","function newWindow(","function switchWindow(",
+  "function closeWindow(","kati.windows","window.open=function",
+  "only want katinternet windows","no other browser",
+  'k==="n"',"auxclick"])
+  { assert.ok(html.includes(x), "missing KATINET-window " + x); n++; }
+{ const winC2 = fs.readFileSync(__dirname + "/../installers/windows/katinet.c", "utf8");
+  assert.ok(winC2.includes("run_native_window")
+    && winC2.includes("CreateCoreWebView2EnvironmentWithOptions")
+    && winC2.includes("KATINETWindow")
+    && winC2.includes("put_Handled")
+    && winC2.includes("add_NewWindowRequested")
+    && winC2.includes("add_NavigationStarting"),
+    "windows NATIVE KATINET window missing (Ivan: own browser native)"); n++;
+  assert.ok(winC2.includes("FALLBACK ONLY"),
+    "app-mode must be fallback only, native window is the real path"); n++;
+  assert.ok(!winC2.includes('ShellExecuteA(NULL, "open", url, NULL, NULL, SW_SHOWNORMAL);\n    for'),
+    "windows must not open default browser as the primary path"); n++; }
+{ const piPy2 = fs.readFileSync(__dirname + "/../installers/pi/katinet-server.py", "utf8");
+  assert.ok(piPy2.includes("open_katinet_window") && piPy2.includes("--app={url}"),
+    "pi app-mode window missing"); n++; }
+{ const andJava2 = fs.readFileSync(__dirname +
+    "/../installers/android/app/src/main/java/com/rtbnxh/katinet/MainActivity.java", "utf8");
+  assert.ok(andJava2.includes("setSupportMultipleWindows(false)")
+    && andJava2.includes("onCreateWindow")
+    && andJava2.includes("shouldOverrideUrlLoading"),
+    "android window denial missing"); n++; }
+{ const tauriLib = fs.readFileSync(__dirname + "/../src-tauri/src/lib.rs", "utf8");
+  assert.ok(tauriLib.includes("on_new_window")
+    && tauriLib.includes("NewWindowResponse::Deny"),
+    "tauri new-window denial missing"); n++; }
+
+{ /* Mobile header declutter (Ivan 2026-12-30): secondary controls behind ⋯ */
+  assert.ok(html.includes('id="moreBtn"'), "mobile more button missing"); n++;
+  assert.ok(html.includes("header.moreOpen #joinBtn"), "more sheet must reveal Join"); n++;
+  assert.ok(html.includes("#fwd,#reload,#home,#infoBtn,#badge"), "secondary controls hidden on mobile"); n++;
+  assert.ok(html.includes("#moreBtn{display:none}"), "more button desktop-hidden"); n++; }
 
 console.log("KATI tests PASS", n + "/" + n);

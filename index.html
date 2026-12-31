@@ -162,7 +162,21 @@ html.perfHidden *,html.perfHidden *::before,html.perfHidden *::after{animation-p
 #infoClose{float:right;width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer}
 #histPanel{position:fixed;top:110px;right:10px;z-index:130;width:min(360px,94vw);max-height:70dvh;overflow:auto;background:#101018;border:1px solid #33334a;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.7);box-sizing:border-box}
 header{max-width:100vw;box-sizing:border-box}header button{min-height:38px;touch-action:manipulation}
-@media(max-width:640px){header{gap:5px;padding:6px}#addr{flex:1 1 130px;min-width:0}#builtInBtn,#extBtn{flex:1 1 42%}#go{flex:none;font-weight:800}}
+#moreBtn{display:none}
+@media(max-width:640px){
+header{gap:5px;padding:6px}
+.katEmblem.hd{width:28px;height:28px;order:1}
+#back{order:2;padding:8px 9px}
+#addr{order:3;flex:1 1 90px;min-width:0;padding:9px 10px}
+#go{order:4;flex:none;font-weight:800;padding:8px 10px}
+#moreBtn{order:5;display:block;flex:none;width:40px;padding:8px 0;font-size:18px;font-weight:800;color:var(--cyan)}
+header.moreOpen #moreBtn{border-color:var(--cyan);background:#0b2530}
+#builtInBtn{order:6;flex:1 1 42%}
+#extBtn{order:7;flex:1 1 42%}
+#fwd,#reload,#home,#infoBtn,#badge,#star,#histBtn,#joinBtn,#settingsBtn,#installBtn,#inspectBtn{display:none;order:8}
+header.moreOpen #fwd,header.moreOpen #reload,header.moreOpen #home,header.moreOpen #infoBtn,header.moreOpen #badge,header.moreOpen #star,header.moreOpen #histBtn,header.moreOpen #joinBtn,header.moreOpen #settingsBtn,header.moreOpen #installBtn,header.moreOpen #inspectBtn{display:flex;align-items:center;justify-content:center;flex:1 1 29%;min-height:40px}
+header.moreOpen #badge{flex:1 1 29%}
+}
 #tabbar{display:flex;gap:4px;align-items:end;padding:6px 8px 0;background:#0a0a12;overflow-x:auto;scrollbar-width:none}
 .ktab{display:flex;align-items:center;gap:7px;max-width:210px;min-width:110px;padding:8px 10px;border:1px solid #2a2a3d;border-bottom:0;border-radius:12px 12px 0 0;background:#14141f;color:#aeb9be;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ktab.on{background:#1d1020;color:#fff;border-color:var(--red);box-shadow:inset 0 2px 0 var(--red)}
@@ -179,7 +193,7 @@ header{max-width:100vw;box-sizing:border-box}header button{min-height:38px;touch
 <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button>
 <button id="reload" title="Reload">⟳</button><button id="home" title="Home">⌂</button>
 <input id="addr" placeholder="name.kat  ·  name.exchange  ·  name.hiphop  ·  8ie8ieengine.xyz  ·  or search KAT names" autocomplete="off" spellcheck="false">
-<button id="go" title="Open the KAT name or search KAT names">Go</button><button id="infoBtn" title="About KATINET" aria-label="About KATINET">i</button><span id="badge" class="b-neutral">TESTNET</span>
+<button id="go" title="Open the KAT name or search KAT names">Go</button><button id="moreBtn" title="More — Join Network, Install, Settings, history, info" aria-label="More options" aria-expanded="false">⋯</button><button id="infoBtn" title="About KATINET" aria-label="About KATINET">i</button><span id="badge" class="b-neutral">TESTNET</span>
 <button id="star" title="Bookmark">☆</button><button id="histBtn" title="Menu — history &amp; bookmarks (this device only)" aria-label="History and bookmarks menu">☰</button>
 <button id="joinBtn" title="Join the KAT testnet — light wallet, full node, or witness gateway">Join Network</button><button id="builtInBtn" title="Built-in web wallet">Web Wallet</button><button id="extBtn" title="KATINET extensions — install inside KATINET, no Chrome needed">🧩 Extensions <span id="extCount" style="display:none"></span></button><button id="nodeSettingsBtn" hidden title="KATINET Settings — KAT Local Node &amp; Wallet (off by default)">⚙ Settings</button><button id="settingsBtn" title="KATINET Settings">⚙</button><button id="installBtn" title="Pin KATINET to your home screen — opens in one tap like an app, with the KATI logo">📲 Install</button><button id="inspectBtn">Inspect</button>
 </header>
@@ -1233,6 +1247,12 @@ $("star").onclick=()=>{if(!current)return banner("Open a site first, then bookma
   let b=store.get("kati.bookmarks",[]);
   b=b.includes(current)?b.filter(x=>x!==current):[current,...b];
   store.set("kati.bookmarks",b);renderHist();banner("Bookmarks updated (this device only).")};
+/* Mobile declutter (Ivan 2026-12-30): secondary header controls behind ⋯ */
+(()=>{const hdr=document.querySelector("header"),mb=$("moreBtn");if(!hdr||!mb)return;
+const setMore=open=>{hdr.classList.toggle("moreOpen",open);mb.setAttribute("aria-expanded",open?"true":"false")};
+mb.onclick=()=>setMore(!hdr.classList.contains("moreOpen"));
+["fwd","reload","home","infoBtn","star","histBtn","joinBtn","settingsBtn","installBtn","inspectBtn"].forEach(id=>{const el=$(id);if(el)el.addEventListener("click",()=>setMore(false))});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")setMore(false)})})();
 $("histBtn").onclick=()=>{const p=$("histPanel");
   p.style.display=p.style.display==="block"?"none":"block";renderHist()};
 $("histClose").onclick=()=>{$("histPanel").style.display="none"};

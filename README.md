@@ -318,3 +318,10 @@ manual Add to Home Screen works either way. PNG icon exports
 (144/180/192/512 + maskable) are kept locally for a future binary
 drag-upload — the GitHub connector pushes text only, so the live icons
 ship as SVG wrapping the exact KATI logo.
+
+## Mobile header declutter (2026-12-30)
+On phones (≤640px) the header is two slim rows: emblem / back / address /
+Go / **⋯**, then **Web Wallet** + **Extensions**. Forward, reload, home,
+info **i**, TESTNET badge, bookmark, history ☰, Join Network, Settings,
+📲 Install and Inspect live behind the **⋯** tap — same real buttons, one
+tap away, sheet auto-closes on selection. Desktop header unchanged.
