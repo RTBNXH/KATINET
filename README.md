@@ -354,9 +354,11 @@ DTD/XXE payloads are rejected at gateway and shell.
 Monetization is adapter-based (`FEED_ADAPTERS` in `feed.js`): every
 provider adapter stays `not-approved` and renders nothing until Ivan
 approves that agreement; live placements are a labeled RTBNXH house
-card and Ivan's own Coinbase referral link (labeled "Affiliate link",
-`rel="sponsored"`, Blockchain/Business/All only, user-disableable in
-🧩 Add-ons; no bonus amount promised — Coinbase sets referral terms).
+card and Ivan's own Coinbase + Coinbase Wallet referral links (each
+its own card/adapter, labeled "Affiliate link", `rel="sponsored"`;
+Coinbase in All/Blockchain/Business, Wallet Blockchain-only so they
+never stack; independently user-disableable in 🧩 Add-ons; no bonus
+amount promised — Coinbase sets referral terms).
 Sponsored/affiliate placements are always labeled, and no
 third-party ad script ever runs in the shell or the site sandbox.
 Provider research + architecture/security/monetization plan:

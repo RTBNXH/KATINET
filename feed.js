@@ -20,7 +20,7 @@
  * FEED_ADAPTERS and stay inert ("not-approved") until Ivan approves a
  * provider agreement. Sponsored/affiliate placements are always
  * labeled; live placements are an RTBNXH house card and Ivan's own
- * Coinbase referral link (supplied by Ivan 2026-12-30).
+ * Coinbase + Coinbase Wallet referral links (supplied 2026-12-30).
  *
  * Loadable in browser (window.KatFeed) and Node (module.exports) so
  * tests exercise the exact code the page runs.
@@ -77,6 +77,7 @@ var FEED_EXCERPT_MAX = 240;
 var FEED_ADAPTERS = {
   house:       { status: "live",         kind: "house",     label: "House — RTBNXH" },
   coinbase:    { status: "live",         kind: "affiliate", label: "Affiliate link — Coinbase referral" },
+  coinbasewallet: { status: "live",      kind: "affiliate", label: "Affiliate link — Coinbase Wallet referral" },
   revcontent:  { status: "not-approved", kind: "native-ad", label: "Sponsored" },
   coinzilla:   { status: "not-approved", kind: "native-ad", label: "Sponsored" },
   bitmedia:    { status: "not-approved", kind: "native-ad", label: "Sponsored" },
@@ -87,22 +88,27 @@ var FEED_ADAPTERS = {
   affiliate:   { status: "not-approved", kind: "affiliate", label: "Affiliate link" }
 };
 
-/* Live placements. Coinbase referral first (Ivan's own link, supplied
- * 2026-12-30) so it lands in the first slot; house card second.
- * Coinbase Wallet is covered in that same card — Ivan supplied no
- * separate Wallet referral URL; if he supplies one, split it into its
- * own placement instead of inventing a link.
- * cats limits a placement to relevant categories — no clutter in
- * Music/Hip-Hop/Entertainment. No bonus amount is promised: Coinbase
- * sets referral terms and they change. */
+/* Live placements. Ivan's own referral links (supplied 2026-12-30):
+ * Coinbase first, Coinbase Wallet second as its OWN card/adapter (so
+ * users can disable either independently in Add-ons), house third.
+ * cats limits placements to relevant categories — no clutter in
+ * Music/Hip-Hop/Entertainment, and the Wallet card is Blockchain-only
+ * so All/Business never stack two Coinbase cards. No bonus amount is
+ * promised: Coinbase sets referral terms and they change. */
 var FEED_PLACEMENTS = [
-  { adapter: "coinbase", title: "Coinbase + Coinbase Wallet — Ivan's referral link",
-    body: "Open a Coinbase account through RTBNXH's referral link, then " +
-          "use Coinbase Wallet, the self-custody companion app. Ivan may " +
-          "earn a referral reward if you join — check Coinbase's current " +
-          "terms. Crypto is volatile; not financial advice.",
+  { adapter: "coinbase", title: "Coinbase — Ivan's referral link",
+    body: "Open a Coinbase account through RTBNXH's referral link. Ivan " +
+          "may earn a referral reward if you join — check Coinbase's " +
+          "current terms. Crypto is volatile; not financial advice.",
     url: "https://coinbase.com/join/WS34PWE?src=ios-link", katName: null,
     cta: "Join Coinbase ↗", cats: ["All", "Blockchain", "Business"] },
+  { adapter: "coinbasewallet", title: "Coinbase Wallet — Ivan's referral link",
+    body: "Get Coinbase Wallet, the self-custody wallet app, through " +
+          "RTBNXH's referral link. Ivan may earn a referral reward if " +
+          "you join — check Coinbase's current terms. Your keys, your " +
+          "coins: back up your recovery phrase offline, never share it.",
+    url: "https://wallet.coinbase.com/invite/nexthustle/ZNBDPQNQ?utm_source=base_app_share&utm_medium=referral&utm_content=referral-hub",
+    katName: null, cta: "Get Coinbase Wallet ↗", cats: ["Blockchain"] },
   { adapter: "house", title: "KATEX — trade KAT, KatRunes & Katordinals",
     body: "The KAT exchange inside Katinternet. Testnet — coins have no value.",
     url: null, katName: "katex.exchange" }

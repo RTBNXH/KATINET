@@ -64,20 +64,28 @@ eq(F.searchItems(items, "second").length, 1);
 eq(F.relTime(Date.now() - 5 * 60000), "5m ago");
 eq(F.relTime(null), "");
 
-// placements: coinbase referral + house live + labeled; inert never render
+// placements: coinbase + coinbase wallet referrals + house live + labeled; inert never render
 const many = Array.from({ length: 16 }, (_, i) => ({ title: "t" + i, link: "https://example.com/" + i }));
 const placed = F.withPlacements(many, F.FEED_PLACEMENTS, 8, "Blockchain");
 eq(placed.length, 18); eq(placed[8].sponsored, true);
 ok(/Affiliate link/.test(placed[8].label), "coinbase affiliate labeled");
 eq(placed[8].adapter, "coinbase"); eq(placed[8].kind, "affiliate");
 eq(placed[8].url, "https://coinbase.com/join/WS34PWE?src=ios-link");
-ok(/Coinbase Wallet/.test(placed[8].title + placed[8].body), "coinbase wallet covered");
-ok(/House/.test(placed[17].label), "house labeled second");
-eq(placed[17].katName, "katex.exchange");
-// coinbase is category-scoped: no clutter in Music, house still shows
+ok(!/Wallet/.test(placed[8].title), "coinbase card is exchange-only now");
+// separate Coinbase Wallet card, own adapter + Ivan's wallet invite link
+eq(placed[17].adapter, "coinbasewallet"); eq(placed[17].kind, "affiliate");
+ok(/Coinbase Wallet referral/.test(placed[17].label), "wallet affiliate labeled");
+eq(placed[17].url, "https://wallet.coinbase.com/invite/nexthustle/ZNBDPQNQ?utm_source=base_app_share&utm_medium=referral&utm_content=referral-hub");
+// All: coinbase + house only (wallet is Blockchain-only, no stacking)
+const allPlaced = F.withPlacements(many, F.FEED_PLACEMENTS, 8, "All");
+eq(allPlaced.length, 18);
+ok(!allPlaced.some(p => p.adapter === "coinbasewallet"), "wallet hidden in All");
+ok(/House/.test(allPlaced[17].label), "house labeled second in All");
+eq(allPlaced[17].katName, "katex.exchange");
+// coinbase cards are category-scoped: no clutter in Music, house still shows
 const musicPlaced = F.withPlacements(many, F.FEED_PLACEMENTS, 8, "Music");
 eq(musicPlaced.length, 17);
-ok(!musicPlaced.some(p => p.adapter === "coinbase"), "coinbase hidden in Music");
+ok(!musicPlaced.some(p => p.adapter && p.adapter.startsWith("coinbase")), "coinbase cards hidden in Music");
 ok(musicPlaced.some(p => p.adapter === "house"), "house shows in Music");
 const inert = F.withPlacements(many,
   [{ adapter: "revcontent", title: "ad", body: "x", url: "https://example.com" }], 8);
@@ -112,11 +120,15 @@ eq(F.curateItems([],3,24).length,0);
   eq(prefs.adapters.revcontent, false, "not-approved adapter cannot be enabled by prefs");
   ok(!F.enabledFeeds("Technology", [], prefs).some(f => f.id === "wired"), "disabled feed excluded");
   ok(F.enabledFeeds("Technology", [], null).some(f => f.id === "wired"), "default enabled");
-  eq(F.livePlacements(F.FEED_PLACEMENTS, prefs).length, 1, "house off = coinbase only");
-  eq(F.livePlacements(F.FEED_PLACEMENTS, null).length, 2, "coinbase+house on by default");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, prefs).length, 2, "house off = coinbase+wallet only");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, null).length, 3, "coinbase+wallet+house on by default");
   const noCb = F.sanitizeFeedPrefs({ adapters: { coinbase: false } });
   eq(noCb.adapters.coinbase, false, "user can disable coinbase add-on");
-  eq(F.livePlacements(F.FEED_PLACEMENTS, noCb).length, 1, "coinbase off = house only");
+  eq(noCb.adapters.coinbasewallet, true, "wallet stays on when coinbase off");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, noCb).length, 2, "coinbase off = wallet+house");
+  const noWallet = F.sanitizeFeedPrefs({ adapters: { coinbasewallet: false } });
+  eq(noWallet.adapters.coinbasewallet, false, "user can disable wallet add-on independently");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, noWallet).length, 2, "wallet off = coinbase+house");
   console.log("feed tests PASS (" + n + " assertions)");
 })().catch(e => { console.error(e); process.exit(1); });
 

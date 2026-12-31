@@ -25,10 +25,13 @@ repo with the RTBNXH working files.
   refresh (bypasses cache), 15-minute on-device cache, duplicate
   detection across publishers, newest-first.
 - Labeled placement slot every 8 cards. Live placements: Ivan's own
-  **Coinbase + Coinbase Wallet referral** card (first slot; labeled "Affiliate link —
-  Coinbase referral", `rel="sponsored noopener noreferrer"`, shown in
-  All/Blockchain/Business only, disableable in 🧩 Add-ons, no bonus
-  amount promised) and an RTBNXH **house** card (KATEX, second slot).
+  Ivan's **Coinbase referral** card (first slot, All/Blockchain/
+  Business) and his separate **Coinbase Wallet referral** card
+  (Blockchain only, so All/Business never stack two Coinbase cards) —
+  each its own adapter, labeled "Affiliate link",
+  `rel="sponsored noopener noreferrer"`, independently disableable in
+  🧩 Add-ons, no bonus amount promised — plus an RTBNXH **house**
+  card (KATEX).
   Provider adapters render nothing until approved — no fake ads, no
   invented revenue.
 - Engine: `feed.js` (UMD, same pattern as `wallet.js`/`extensions.js`),
@@ -91,8 +94,9 @@ KAT sites (sandbox iframe): connect-src 'none' — unchanged, no access
 
 ## Monetization plan (adapters, all inert until Ivan approves)
 
-`FEED_ADAPTERS` in `feed.js`: `house` (live), `coinbase` (live —
-Ivan's own referral link, supplied 2026-12-30), `revcontent`,
+`FEED_ADAPTERS` in `feed.js`: `house` (live), `coinbase` +
+`coinbasewallet` (live — Ivan's own referral links, supplied
+2026-12-30), `revcontent`,
 `coinzilla`, `bitmedia`, `aads`, `newsbox`, `newstex`, `affiliate`
 (all `not-approved`). Rules for every adapter:
 
