@@ -1,0 +1,26 @@
+{
+ "name": "KATINET \u2014 Katinternet (KATI)",
+ "short_name": "KATINET",
+ "description": "Browser for claimable KAT dot-domains. Testnet registry \u2014 not ICANN, not DNS.",
+ "id": "/",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#05050a",
+ "theme_color": "#05050a",
+ "icons": [
+  {
+   "src": "icons/kati.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/kati-maskable.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "maskable"
+  }
+ ]
+}

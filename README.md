@@ -302,3 +302,19 @@ verdicts, address-only site access; Decentralized explains gateways/join/
 opt-in local node. KATEX v5 (connect fix, live-data bridge, 65,536 B
 compression modal auto/manual + mini preview + save/use-for-inscribe,
 ~64,000 B envelope target) verified on gateway2+3, reconciliation exact.
+
+## Pin to home screen / install as app (2026-12-30)
+katinet.xyz is an installable PWA: `manifest.webmanifest` + `sw.js`
+(network-first shell, gateway traffic never cached/intercepted) + KATI
+official logo icons (`icons/kati.svg`, `icons/kati-maskable.svg`, 180px
+PNG apple-touch icon). Header **📲 Install** button: Android/desktop
+Chrome get the one-tap native install prompt when the browser offers it;
+iPhone/iPad (Safari Share → Add to Home Screen), Firefox (⋮ → Add to
+Home Screen) and Android Chrome (⋮ → Install and create shortcut →
+Create shortcut) get exact steps in the modal. Installed, KATINET opens
+standalone full-screen from the KATI-logo shortcut and the Install
+button hides itself. One-tap install needs HTTPS (secure context);
+manual Add to Home Screen works either way. PNG icon exports
+(144/180/192/512 + maskable) are kept locally for a future binary
+drag-upload — the GitHub connector pushes text only, so the live icons
+ship as SVG wrapping the exact KATI logo.
