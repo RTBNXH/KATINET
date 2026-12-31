@@ -1,0 +1,104 @@
+// KATI Feed & Media engine tests. Run: node tests/test-feed.js
+const assert = require("assert");
+const F = require("../feed.js");
+let n = 0; const eq = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
+const ok = (v, m) => { assert.ok(v, m); n++; };
+
+// catalog sanity
+ok(F.FEED_CATALOG.length >= 24, "catalog size");
+eq(new Set(F.FEED_CATALOG.map(f => f.id)).size, F.FEED_CATALOG.length, "unique ids");
+for (const f of F.FEED_CATALOG) {
+  ok(F.FEED_CATEGORIES.includes(f.cat), "category " + f.id);
+  ok(F.safeHttpsUrl(f.url), "https feed url " + f.id);
+  ok(F.safeHttpsUrl(f.home), "https home " + f.id);
+}
+for (const c of ["Music", "Hip-Hop", "Blockchain", "AI", "Technology", "Business", "Entertainment"])
+  ok(F.feedsForCategory(c).length >= 3, "feeds in " + c);
+eq(F.feedsForCategory("Following", ["wired"]).map(f => f.id), ["wired"]);
+eq(F.proxyUrl("https://gateway2.8ie8ieengine.xyz", F.feedById("xxl")),
+   "https://gateway2.8ie8ieengine.xyz/feed/xxl");
+
+// URL safety
+eq(F.safeHttpsUrl("https://example.com/a?b=1"), "https://example.com/a?b=1");
+for (const bad of ["http://example.com/", "javascript:alert(1)", "https://127.0.0.1/x",
+  "https://localhost/x", "https://user:pass@example.com/", "https://example.com:8443/",
+  "https://intranet/x", "data:text/html,x", "", null, 42])
+  eq(F.safeHttpsUrl(bad), null, "reject " + bad);
+
+// RSS parse + sanitize
+const rss = `<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+<item><title><![CDATA[Big <b>News</b> &amp; More]]></title>
+<link>https://example.com/story1</link>
+<description>&lt;p&gt;Hello &lt;script&gt;alert(1)&lt;/script&gt; world&lt;/p&gt;</description>
+<pubDate>Wed, 30 Dec 2026 21:27:25 +0000</pubDate>
+<media:thumbnail url="https://cdn.example.com/a.jpg"/></item>
+<item><title>Bad link</title><link>javascript:alert(1)</link><description>x</description></item>
+<item><title>Second</title><link>https://example.com/story2</link>
+<description>Plain excerpt</description><pubDate>Wed, 30 Dec 2026 20:00:00 +0000</pubDate></item>
+</channel></rss>`;
+const items = F.parseFeed(rss, F.feedById("wired"));
+eq(items.length, 2, "unsafe-link item dropped");
+eq(items[0].title, "Big News & More");
+ok(!items[0].excerpt.includes("alert") && !items[0].excerpt.includes("<"), "excerpt stripped: " + items[0].excerpt);
+eq(items[0].thumb, "https://cdn.example.com/a.jpg");
+eq(items[0].source, "WIRED"); ok(items[0].ts > 0, "timestamp parsed");
+
+// Atom parse
+const atom = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom">
+<entry><title>Atom One</title><link rel="self" href="https://example.com/feed"/>
+<link rel="alternate" href="https://example.com/atom1"/>
+<summary>Atom summary</summary><published>2026-12-30T12:00:00Z</published><id>urn:1</id></entry></feed>`;
+const ai = F.parseFeed(atom, F.feedById("devto"));
+eq(ai.length, 1); eq(ai[0].link, "https://example.com/atom1");
+
+// XXE / DTD / oversize rejection
+assert.throws(() => F.parseFeed('<!DOCTYPE x [<!ENTITY e "boom">]><rss></rss>', F.feedById("wired")), /DTD/); n++;
+assert.throws(() => F.parseFeed("x".repeat(F.FEED_MAX_BYTES + 1), F.feedById("wired")), /too large/); n++;
+assert.throws(() => F.parseFeed("<rss><channel></channel></rss>", F.feedById("wired")), /no items/); n++;
+
+// dedupe / sort / search / relTime
+const dup = F.dedupeItems([items[0], { ...items[0], link: items[0].link + "?utm=1" }, items[1]]);
+eq(dup.length, 2, "dedupe by canonical link+title");
+eq(F.sortItems(items)[0].title, items[0].title);
+eq(F.searchItems(items, "second").length, 1);
+eq(F.relTime(Date.now() - 5 * 60000), "5m ago");
+eq(F.relTime(null), "");
+
+// placements: house live + labeled; inert adapters never render
+const many = Array.from({ length: 16 }, (_, i) => ({ title: "t" + i, link: "https://example.com/" + i }));
+const placed = F.withPlacements(many, F.FEED_PLACEMENTS, 8);
+eq(placed.length, 17); eq(placed[8].sponsored, true);
+ok(/House/.test(placed[8].label), "house labeled");
+eq(placed[8].katName, "katex.exchange");
+const inert = F.withPlacements(many,
+  [{ adapter: "revcontent", title: "ad", body: "x", url: "https://example.com" }], 8);
+eq(inert.length, 16, "not-approved adapter renders nothing");
+eq(F.FEED_ADAPTERS.revcontent.status, "not-approved");
+
+// fetchFeed: proxy fallback + content-type guard, no caller URL surface
+(async () => {
+  const feed = F.feedById("xxl");
+  const calls = [];
+  const fakeFetch = (url) => {
+    calls.push(url);
+    if (url.includes("gateway2")) return Promise.resolve({ ok: false, status: 404, headers: { get: () => "application/json" }, text: () => Promise.resolve("{}") });
+    if (url.includes("gateway3")) return Promise.resolve({ ok: true, status: 200, headers: { get: () => "application/rss+xml" }, text: () => Promise.resolve(rss) });
+    return Promise.reject(new Error("CORS"));
+  };
+  const got = await F.fetchFeed(feed, fakeFetch);
+  eq(got.length, 2); eq(calls[0], "https://gateway2.8ie8ieengine.xyz/feed/xxl");
+  ok(calls.every(u => !u.includes("?")), "proxy takes catalog id only, no query URL");
+  await assert.rejects(() => F.fetchFeed(feed, () => Promise.reject(new Error("down"))), /down/); n++;
+  const prefs = F.sanitizeFeedPrefs({ disabledFeeds: ["wired", "evil-id"],
+    adapters: { house: false, revcontent: true } });
+  eq(prefs.disabledFeeds, ["wired"]);
+  eq(prefs.adapters.house, false, "user can disable house add-on");
+  eq(prefs.adapters.revcontent, false, "not-approved adapter cannot be enabled by prefs");
+  ok(!F.enabledFeeds("Technology", [], prefs).some(f => f.id === "wired"), "disabled feed excluded");
+  ok(F.enabledFeeds("Technology", [], null).some(f => f.id === "wired"), "default enabled");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, prefs).length, 0, "house off = no placements");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, null).length, 1, "house on by default");
+  console.log("feed tests PASS (" + n + " assertions)");
+})().catch(e => { console.error(e); process.exit(1); });
+
+// add-on manager prefs: unknown ids dropped, inert adapters unenableable

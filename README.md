@@ -327,3 +327,39 @@ info **i**, TESTNET badge, bookmark, history ☰, Join Network, Settings,
 tap away, sheet auto-closes on selection. Desktop header unchanged.
 
 - 2026-12-30: webpage shortcuts are square cards with an actual sandboxed preview of the claimed site (gateway cross-checked; conflict/not-claimed shows an honest placeholder, never a fake preview). Users add/remove shortcuts (persisted on-device, max 24) and can reset to defaults. New namespaces `.collection` (collections), `.app` (apps), `.wtf` (fun/meme) — 34 total, KAT testnet registry only, not ICANN/DNS; gateway v2.11 carries the same three before claims resolve everywhere.
+
+## KATI Feed & Media (2026-12-30)
+Native shell feed layer — **📰 Feed** in the header (behind **⋯** on
+phones). Headlines + summaries + publisher attribution + thumbnail +
+timestamp, full story always at the source ("Read at source ↗").
+Categories: Music, Hip-Hop, Blockchain, AI, Technology, Business,
+Entertainment, Following (tap ☆ to follow a publisher, persisted
+on-device), plus search and a 15-minute cache. Engine is modular
+`feed.js` (catalog, RSS/Atom parser, dedupe, adapters); tests
+`node tests/test-feed.js`.
+
+Security model unchanged: KAT sites keep `connect-src 'none'` — only the
+shell fetches, and only the curated catalog. CORS-open publishers
+(Pitchfork, WIRED, DEV, Android Authority, Fast Company — verified
+2026-12-30) are fetched directly under a shell-CSP host allowlist; the
+rest go through the witness-gateway catalog proxy `GET /feed/<id>`
+(gateway **v2.12**, catalog-id only — a caller-supplied URL is never
+fetched, so no SSRF surface). Until v2.12 is installed on the RAKs
+(one at a time, SHA verify, supersedes uninstalled v2.11), proxy
+publishers show an honest unavailable note in the Feed status line —
+direct feeds work today. Feed XML is parsed as text, never executed;
+excerpts are stripped to plain text and rendered with `textContent`;
+DTD/XXE payloads are rejected at gateway and shell.
+
+Monetization is adapter-based (`FEED_ADAPTERS` in `feed.js`): every
+provider adapter stays `not-approved` and renders nothing until Ivan
+approves that agreement; the only live placement is a labeled RTBNXH
+house card. Sponsored/affiliate placements are always labeled, and no
+third-party ad script ever runs in the shell or the site sandbox.
+Provider research + architecture/security/monetization plan:
+`docs/FEED-MEDIA.md`.
+Feed **🧩 Add-ons** manager: enable/disable catalog publishers by
+category and the house placement, persisted on-device; provider
+placements show Locked until Ivan approves that provider (a toggle can
+never enable an unapproved adapter). Catalog only — arbitrary feed
+URLs are never fetched.
