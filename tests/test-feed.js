@@ -75,6 +75,13 @@ const inert = F.withPlacements(many,
 eq(inert.length, 16, "not-approved adapter renders nothing");
 eq(F.FEED_ADAPTERS.revcontent.status, "not-approved");
 
+// curation: no clutter — per-publisher cap + total cap, order kept
+const flood = Array.from({length:40},(_,i)=>({source:"S"+(i%4),title:"t"+i}));
+eq(F.curateItems(flood,3,24).length,12);
+eq(F.curateItems(flood,10,5).length,5);
+eq(F.curateItems(flood,3,24)[0].title,"t0");
+eq(F.curateItems([],3,24).length,0);
+
 // fetchFeed: proxy fallback + content-type guard, no caller URL surface
 (async () => {
   const feed = F.feedById("xxl");

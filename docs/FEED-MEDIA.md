@@ -17,7 +17,11 @@ repo with the RTBNXH working files.
 - **🧩 Add-ons manager**: enable/disable catalog publishers by
   category + house placement (on-device prefs); provider placements
   show Locked — prefs can never enable a not-approved adapter.
-- Follow/unfollow publishers (☆/★, on-device), headline search,
+- Professional curated, no clutter (Ivan 2026-12-30): max 3 headlines
+  per publisher, 24 total, single-row category chips, icon-only
+  refresh/add-ons/close, publisher follow inside 🧩 Add-ons, 3-line
+  excerpt clamp. Search shows all matches (user asked).
+- Follow/unfollow publishers (☆/★ in Add-ons, on-device), headline search,
   refresh (bypasses cache), 15-minute on-device cache, duplicate
   detection across publishers, newest-first.
 - Labeled placement slot every 8 cards. Only live placement today is an

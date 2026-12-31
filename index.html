@@ -188,24 +188,24 @@ header.moreOpen #badge{flex:1 1 29%}
 @media(max-width:640px){.ktab{min-width:86px;max-width:140px}}
 /* Install / Add to Home Screen (Ivan 2026-12-30) */#installBtn{border-color:var(--cyan);color:var(--cyan);font-weight:700}#installPanel{display:none;position:fixed;inset:0;z-index:220;background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:16px}#installPanel.open{display:flex}#installPanel .card{background:#101018;border:1px solid #33334a;border-radius:20px;max-width:440px;width:100%;padding:20px;max-height:88dvh;overflow:auto}#installPanel .card img{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 8px}#installPanel h3{text-align:center;margin:4px 0}#installPanel ol{margin:8px 0;padding-left:22px}#installPanel li{margin:7px 0}#installClose{float:right}#installNow{width:100%;background:var(--red);color:#fff;font-weight:800;padding:12px;margin-top:8px}/* KATI Feed & Media (Ivan 2026-12-30): native shell feed, labeled placements */
 #feedBtn{border-color:var(--cyan);color:var(--cyan);font-weight:700}
-#feedView{display:none;max-width:1100px;margin:0 auto;padding:14px 14px 60px;box-sizing:border-box}
+#feedView{display:none;max-width:1080px;margin:0 auto;padding:18px 16px 64px;box-sizing:border-box}
 #feedView h2{margin:4px 0}#feedView .sub{color:#9fb0b8;margin:0 0 10px}
-#feedChips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#feedChips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px 0 4px;padding-bottom:2px}#feedChips::-webkit-scrollbar{display:none}#feedChips button{flex:none}
 #feedChips button{border-radius:99px;padding:8px 14px;font-weight:700}
 #feedChips button.on{background:var(--red);color:#fff;border-color:var(--red)}
 #feedBar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #feedSearch{flex:1 1 180px;padding:10px;border-radius:10px;background:#101018;color:#fff;border:1px solid #33334a}
-#feedSources{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#feedSources{display:none}
 #feedSources button{border-radius:99px;padding:6px 11px;font-size:13px}
 #feedSources button.following{border-color:var(--cyan);color:var(--cyan)}
 #feedStatus{color:#9fb0b8;font-size:13px;margin:8px 0}
 #feedGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .feedCard{background:#101018;border:1px solid #2a2a3d;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-.feedCard img{width:100%;height:150px;object-fit:cover;display:block;background:#171724}
+.feedCard img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#171724}
 .feedCard .bd{padding:12px;display:flex;flex-direction:column;gap:7px;flex:1}
 .feedCard .src{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
 .feedCard h3{margin:0;font-size:17px;line-height:1.3}
-.feedCard p{margin:0;color:#c4d0d6;font-size:14px;line-height:1.45;flex:1}
+.feedCard p{margin:0;color:#c4d0d6;font-size:14px;line-height:1.45;flex:1;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .feedCard .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .feedCard .when{color:#8fa0a7;font-size:12px}
 .feedCard.sponsored{border-color:#6b5518;background:#171307}
@@ -679,11 +679,10 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 </main>
 <main id="feedView" aria-label="KATI Feed and Media">
 <h2>KATI Feed &amp; Media</h2>
-<p class="sub">Headlines &amp; summaries from publishers — read the full story at the source. Sponsored placements are always labeled. KAT sites stay sandboxed; only this shell fetches feeds.</p>
 <div id="feedChips" role="tablist" aria-label="Feed categories"></div>
 <div id="feedBar"><input id="feedSearch" placeholder="Search headlines…" autocomplete="off">
-<button id="feedRefresh" title="Refresh feeds (bypasses 15-minute cache)">⟳ Refresh</button><button id="feedMgrBtn" title="Feed add-on manager — enable/disable publishers &amp; placements">🧩 Add-ons</button>
-<button id="feedClose" title="Back to KATINET home">✕ Close</button></div>
+<button id="feedRefresh" title="Refresh feeds (bypasses 15-minute cache)" title="Refresh">⟳</button><button id="feedMgrBtn" title="Feed add-on manager — enable/disable publishers &amp; placements" title="Add-ons">🧩</button>
+<button id="feedClose" title="Back to KATINET home" title="Close">✕</button></div>
 <div id="feedMgr" aria-label="Feed add-on manager"></div>
 <div id="feedSources" aria-label="Publishers — tap ☆ to follow"></div>
 <p id="feedStatus">Loading…</p>
@@ -1350,11 +1349,11 @@ function card(it){const d=el("article","feedCard"+(it.sponsored?" sponsored":"")
   read.onclick=()=>window.open(it.link,"_blank","noopener");
   ft.appendChild(read);bd.appendChild(ft);d.appendChild(bd);return d}
 function render(){const q=$("feedSearch").value;
-  const shown=KF.withPlacements(KF.searchItems(items,q),KF.livePlacements(KF.FEED_PLACEMENTS,store.get("kati.feed.prefs.v1",null)),8);
+  const found=KF.searchItems(items,q);const shown=KF.withPlacements(q.trim()?found:KF.curateItems(found,3,24),KF.livePlacements(KF.FEED_PLACEMENTS,store.get("kati.feed.prefs.v1",null)),8);
   const g=$("feedGrid");g.textContent="";
   shown.forEach(it=>g.appendChild(card(it)));
   if(!shown.length&&!loading)g.appendChild(el("p",null,
-    cat==="Following"?"No followed publishers yet — tap ☆ on a publisher above.":
+    cat==="Following"?"No followed publishers yet — follow publishers in 🧩 Add-ons.":
     "No headlines loaded for this category yet."))}
 async function load(force){if(loading)return;loading=true;renderSources();
   const feeds=KF.enabledFeeds(cat,follows(),store.get("kati.feed.prefs.v1",null));
@@ -1372,9 +1371,9 @@ async function load(force){if(loading)return;loading=true;renderSources();
   await Promise.all([worker(),worker(),worker(),worker()]);
   store.set("kati.feed.cache.v1",c);
   items=KF.sortItems(KF.dedupeItems(collected));loading=false;
-  let msg=okCount+" of "+feeds.length+" publishers loaded · "+items.length+" headlines · tap ☆ to follow";
-  if(proxyFail)msg+=" · "+proxyFail+" publisher(s) need the gateway v2.12 feed proxy on the RAK nodes (not installed yet) — direct feeds still work";
-  if(otherFail)msg+=" · "+otherFail+" direct feed(s) unreachable right now";
+  let msg=items.length+" headlines · curated";
+  if(proxyFail)msg+=" · "+proxyFail+" via gateway v2.12 (pending install)";
+  if(otherFail)msg+=" · "+otherFail+" unreachable";
   $("feedStatus").textContent=msg;render()}
 function renderMgr(){const box=$("feedMgr");box.textContent="";
   const prefs=KF.sanitizeFeedPrefs(store.get("kati.feed.prefs.v1",null));
@@ -1397,7 +1396,10 @@ function renderMgr(){const box=$("feedMgr");box.textContent="";
       t.onclick=()=>save({disabledFeeds:off
         ?prefs.disabledFeeds.filter(x=>x!==f.id):[...prefs.disabledFeeds,f.id],
         adapters:prefs.adapters});
-      row.appendChild(t);box.appendChild(row)})});
+      const fol=follows();const on=fol.includes(f.id);
+      const fb=el("button",on?"on":"",on?"★":"☆");fb.title=(on?"Unfollow ":"Follow ")+f.name;
+      fb.onclick=()=>{store.set("kati.feed.follows.v1",on?fol.filter(x=>x!==f.id):[...fol,f.id]);renderMgr();renderSources()};
+      row.appendChild(fb);row.appendChild(t);box.appendChild(row)})});
   box.appendChild(el("h3",null,"Placements"));
   Object.keys(KF.FEED_ADAPTERS).forEach(k=>{const a=KF.FEED_ADAPTERS[k];
     const row=el("div","mgrRow");const grow=el("div","grow");

@@ -254,6 +254,23 @@ function withPlacements(items, placements, every) {
   return out;
 }
 
+
+/* Professional curation (Ivan 2026-12-30): no clutter — at most
+ * perSource headlines from any one publisher, total cap overall,
+ * newest-first order preserved. Search bypasses curation in the UI
+ * only when the user typed a query (they asked for everything). */
+function curateItems(items, perSource, total) {
+  perSource = perSource || 3; total = total || 24;
+  var seen = {}, out = [];
+  (items || []).forEach(function (it) {
+    if (out.length >= total) return;
+    var k = it.source || it.feedId || "?";
+    seen[k] = (seen[k] || 0) + 1;
+    if (seen[k] <= perSource) out.push(it);
+  });
+  return out;
+}
+
 /* Feed add-on manager prefs (Ivan 2026-12-30): catalog publishers and
  * monetization adapters are add-ons the user can enable/disable.
  * Unknown ids are dropped; not-approved adapters can never be enabled
@@ -322,7 +339,7 @@ var KatFeed = {
   dedupeItems: dedupeItems, sortItems: sortItems, searchItems: searchItems,
   relTime: relTime, withPlacements: withPlacements,
   sanitizeFeedPrefs: sanitizeFeedPrefs, enabledFeeds: enabledFeeds,
-  livePlacements: livePlacements,
+  livePlacements: livePlacements, curateItems: curateItems,
   proxyUrl: proxyUrl, fetchFeed: fetchFeed
 };
 if (typeof module !== "undefined" && module.exports) module.exports = KatFeed;
