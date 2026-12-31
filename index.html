@@ -26,7 +26,7 @@ button:disabled{opacity:.4;cursor:default}
 #banner{display:none;padding:8px 12px;font-size:14px;background:#2a1d00;color:var(--amber)}
 #banner.err{background:#2a0505;color:#ff8a84}
 main{padding:16px;max-width:900px;margin:0 auto;width:100%;overflow:auto;flex:1;min-height:0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}@media(max-width:640px){.tiles{grid-template-columns:1fr 1fr}}.scCard{position:relative;aspect-ratio:1/1;display:flex;flex-direction:column;overflow:hidden;background:var(--tile);border:1px solid #2a2a3a;border-radius:16px;cursor:pointer;text-align:left;width:100%;box-sizing:border-box}.scCard:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}.scPrev{flex:1;position:relative;overflow:hidden;background:#0a0a12;pointer-events:none;min-height:0}.scPrev iframe{position:absolute;top:0;left:0;width:300%;height:300%;transform:scale(.3333);transform-origin:0 0;border:0;pointer-events:none;background:#fff}.scMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12px;text-align:center;padding:10px;box-sizing:border-box}.scMeta{padding:8px 10px;border-top:1px solid #2a2a3a}.scMeta b{color:var(--cyan);font-size:14px;word-break:break-all;display:block}.scMeta span{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scRemove{position:absolute;top:6px;right:6px;z-index:2;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.68);color:#fff;border:1px solid #555;font-size:15px;cursor:pointer;line-height:1}.scAdd{aspect-ratio:1/1;border:2px dashed #3a3a52;border-radius:16px;background:transparent;color:var(--cyan);font-size:15px;font-weight:700;cursor:pointer;width:100%}#scForm{margin-top:12px;background:var(--tile);border:1px solid #2a2a3a;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:8px}#scForm[hidden]{display:none}#scForm input{padding:11px;border-radius:10px;border:1px solid #33334a;background:#0a0a12;color:#fff;font-size:15px}#scErr{color:#ff8a84;font-size:13px;min-height:1em;margin:0}#scReset{margin-top:10px;background:none;border:0;color:var(--mute);font-size:13px;cursor:pointer;padding:6px 0}
 .tile{background:var(--tile);border:1px solid #2a2a3a;border-radius:12px;padding:16px;cursor:pointer;text-align:left;width:100%}
 .tile b{color:var(--cyan)}.tile span{display:block;color:var(--mute);font-size:13px;margin-top:4px}
 #site{width:100%;flex:1;min-height:0;border:0;background:#fff;display:none}
@@ -203,11 +203,11 @@ header.moreOpen #badge{flex:1 1 29%}
 <div class="katEmblem hero" role="img" aria-label="KAT emblem"></div>
 <h1>KATI<i>NET</i></h1>
 <p><b>Katinternet</b> — KATI for short. Type a claimable KAT name and it opens full-screen. Tap the <b>i</b> circle up top for how it works.</p>
-<div id="infoPanel" role="dialog" aria-label="About KATINET"><div class="card"><button id="infoClose" title="Close" aria-label="Close info">✕</button><h3>About KATINET</h3><p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 31 namespaces, incl. .exchange, .wiki, .info, .news, .broadcast, .newspaper, .dictionary, .storage) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
-<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>, <b>.wiki</b>, <b>.info</b> and <b>.news</b>: a name.wiki / name.news here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain (or any ICANN/DNS domain), and it resolves only inside KATINET / KAT gateways / the portal. <b>.wiki .info .dictionary</b> are for encyclopedia / reference publishing (ours is <b>KATIPEDIA</b>), <b>.news .broadcast .newspaper</b> for news, broadcasting and papers — claim a name in the portal/Forge, publish your site, people open it here. <b>.exchange claims cost 1000 KAT</b> (new first claims from height 5337; names claimed earlier are grandfathered, owner updates free) — payment is <b>locked/fail-closed until Ivan designates the fee recipient</b>, so no .exchange claim can be paid or indexed yet.
+<div id="infoPanel" role="dialog" aria-label="About KATINET"><div class="card"><button id="infoClose" title="Close" aria-label="Close info">✕</button><h3>About KATINET</h3><p><b>Katinternet</b> — KATI for short. Type any claimable KAT name (all 34 namespaces, incl. .exchange, .wiki, .info, .news, .broadcast, .newspaper, .dictionary, .storage, .collection, .wtf, .app) and it opens full-screen like a normal web page. The only traditional domain allowed here is Ivan's <b>8ie8ieengine.xyz</b>; every other traditional domain is blocked, and search only searches KAT names.</p>
+<p>Browser for KAT dot-domains. <b>Testnet registry — not ICANN, not DNS.</b> That includes <b>.exchange</b>, <b>.wiki</b>, <b>.info</b> and <b>.news</b>: a name.wiki / name.news here is a KAT testnet registry name only — claiming it does not register an ICANN/DNS .exchange domain (or any ICANN/DNS domain), and it resolves only inside KATINET / KAT gateways / the portal. <b>.wiki .info .dictionary</b> are for encyclopedia / reference publishing (ours is <b>KATIPEDIA</b>), <b>.news .broadcast .newspaper</b> for news, broadcasting and papers, <b>.collection</b> for collections, <b>.app</b> for apps, <b>.wtf</b> for fun/meme names — claim a name in the portal/Forge, publish your site, people open it here. <b>.exchange claims cost 1000 KAT</b> (new first claims from height 5337; names claimed earlier are grandfathered, owner updates free) — payment is <b>locked/fail-closed until Ivan designates the fee recipient</b>, so no .exchange claim can be paid or indexed yet.
 Names resolve through KAT gateways with cross-check; sites run sandboxed with no network, no wallet, no storage access.</p>
 <button class="kwBig" id="infoDone">Done</button></div></div>
-<div class="tiles" id="tiles"></div>
+<div class="tiles" id="tiles" aria-label="Webpage shortcuts"></div><form id="scForm" hidden><b>Add shortcut</b><input id="scName" placeholder="name.collection · name.app · name.wtf · name.kat" autocomplete="off" spellcheck="false"><input id="scDesc" placeholder="Label (optional)" maxlength="60" autocomplete="off"><p id="scErr"></p><div><button class="kwBig" type="submit" id="scAddGo">Add shortcut</button> <button class="kwGhost" type="button" id="scCancel">Cancel</button></div></form><button id="scReset" type="button">Reset shortcuts to defaults</button>
 <details style="margin-top:12px"><summary><small>Make KATINET your new-tab / homepage</small></summary>
 <p><small><b>Desktop app:</b> KATINET owns its windows and tabs — ⧉ new KATINET window, + new tab, Ctrl+N new window, Ctrl+T new tab, Ctrl+W close tab, Ctrl+Shift+W close window, Ctrl+Tab switch. New windows stay inside KATINET — no Firefox/Chrome window ever opens.</small></p>
 <p><small><b>Web version (honest limit):</b> a web page cannot take over your browser's new-tab/new-window keys (Ctrl+T/Ctrl+N are reserved by Firefox/Chrome). Use the ⧉ KATINET window button and + tab button above — those always stay inside KATINET — or install the desktop/Pi app, where KATINET owns every window. Set homepage to this KATINET address (Firefox: Settings → Home → Homepage and new windows → Custom URL; Chrome: Settings → On startup / Appearance → Show home button) so even a browser window lands here.</small></p></details>
@@ -655,7 +655,8 @@ Names resolve through KAT gateways with cross-check; sites run sandboxed with no
 const TLDS=["kat","kom","rom","8ie","nexthustle","company","enterprise","katordinals",
  "hiphop","rap","rnb","music","video","movie","sexy","kati","katinet","katinternet",
  "audio","cooperation","katordi","k","r","exchange",
- "wiki","info","news","broadcast","newspaper","dictionary","storage"]; /* Ivan 2026-12-29 batch + .exchange + 2026-12-30 knowledge/media batch (.wiki/.info/.news/.broadcast/.newspaper/.dictionary for encyclopedia, news, broadcasting, papers, dictionary publishing); 31 namespaces, KAT testnet registry only, not ICANN/DNS (incl. .exchange/.wiki/.info/.news) */
+ "wiki","info","news","broadcast","newspaper","dictionary","storage",
+ "collection","wtf","app"]; /* Ivan 2026-12-29 batch + .exchange + 2026-12-30 knowledge/media batch (.wiki/.info/.news/.broadcast/.newspaper/.dictionary for encyclopedia, news, broadcasting, papers, dictionary publishing); 34 namespaces (.collection for collections, .app for apps, .wtf for fun/meme names, Ivan 2026-12-30), KAT testnet registry only, not ICANN/DNS (incl. .exchange/.wiki/.info/.news) */
 const TLD_DISPLAY={rnb:".rnb (R&B)",nexthustle:".NextHustle"};
 const tldDisplay=t=>TLD_DISPLAY[t]||("."+t);
 const GATEWAYS=[
@@ -992,8 +993,21 @@ function nodeFmtBytes(n){
   return (i?n.toFixed(1):String(Math.round(n)))+" "+u[i];
 }
 
+/* Shortcut cards (Ivan 2026-12-30): square cards, actual webpage preview,
+   user add/remove persisted on this device only. */
+function shortcutNormalize(list){
+  if(!Array.isArray(list))return[];const seen=new Set(),out=[];
+  for(const e of list){if(out.length>=24)break;
+    const raw=Array.isArray(e)?e[0]:(e&&e.name);
+    const desc=Array.isArray(e)?e[1]:(e&&e.desc);
+    if(typeof raw!=="string")continue;
+    const a=parseAddress(raw.trim());
+    const name=a.kind==="name"?a.name:(a.kind==="traditional"?TRADITIONAL_ALLOWED_HOST:null);
+    if(!name||seen.has(name))continue;seen.add(name);
+    out.push({name,desc:typeof desc==="string"?desc.slice(0,60):""});}
+  return out;}
 if(typeof module!=="undefined"&&module.exports){
-  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,siteDoc,siteBridgeScript,validateSiteMessage,SITE_WALLET_METHODS,deepLinkSite,DEEP_LINK_SITES,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart};
+  module.exports={parseAddress,extractSite,normalizeDomain,crossCheck,injectCSP,siteDoc,siteBridgeScript,validateSiteMessage,SITE_WALLET_METHODS,deepLinkSite,DEEP_LINK_SITES,katProvider,walletButtonState,TLDS,TLD_DISPLAY,tldDisplay,GATEWAYS,CSP,TRADITIONAL_ALLOWED_HOST,fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,GENESIS,JOIN_SEED,JOIN_TIERS,joinConfigSnippet,joinGatewayLine,NODE_TARGETS,NODE_DEFAULT_CONFIG,nodeConfigNormalize,nodeStatusLabel,nodeFmtBytes,nodeRuntimeAllowed,nodeCanStart,shortcutNormalize,START};
 }
 
 /* ---- browser shell ---- */
@@ -2800,10 +2814,80 @@ window.addEventListener("pagehide",()=>{
   }
 });
 
-START.forEach(([name,desc])=>{const b=document.createElement("button");
-  b.className="tile";const t=document.createElement("b");t.textContent=name;
-  const s=document.createElement("span");s.textContent=desc;
-  b.append(t,s);b.onclick=()=>navigate(name);$("tiles").appendChild(b);});
+const SC_KEY="katinetShortcutsV1";
+let scList=(()=>{const saved=store.get(SC_KEY,null);
+  return saved===null?shortcutNormalize(START):shortcutNormalize(saved);})();
+const scPreviewCache={};
+async function scPreview(name,box){
+  const msg=t=>{box.innerHTML="";const d=document.createElement("div");
+    d.className="scMsg";d.textContent=t;box.appendChild(d);};
+  if(scPreviewCache[name]){box.innerHTML="";box.appendChild(scPreviewCache[name]);return;}
+  if(name===TRADITIONAL_ALLOWED_HOST){
+    const f=document.createElement("iframe");f.title=name+" preview";
+    f.setAttribute("sandbox","allow-scripts");f.setAttribute("loading","lazy");
+    f.src="https://"+TRADITIONAL_ALLOWED_HOST+"/";box.innerHTML="";box.appendChild(f);return;}
+  msg("Loading preview…");
+  try{
+    const answers=await Promise.all(GATEWAYS.filter(g=>g.witness).map(async g=>{
+      try{const dom=await fetchJSON(g.base+"/domain/"+encodeURIComponent(name));
+        const a=dom.__404?{gw:g.id,state:"notfound"}:normalizeDomain(g.id,dom);
+        if(a.state==="found"&&a.site)a.siteHash=await sha256hex(a.site);return a;
+      }catch(e){return{gw:g.id,state:"error",error:String(e.message||e)}}}));
+    const res=crossCheck(answers);
+    if(res.verdict==="conflict"){msg("Gateways disagree — tap to inspect");return;}
+    if(res.verdict==="notfound"){msg("Not claimed yet — tap to check");return;}
+    if(res.verdict!=="verified"&&res.verdict!=="degraded"){msg("Preview unavailable — tap to open");return;}
+    const site=res.agree[0].site;
+    if(!site){msg("Claimed, no website yet — tap to open");return;}
+    if(site.length>2097152){msg("Site too large to preview — tap to open");return;}
+    const f=document.createElement("iframe");f.title=name+" preview";
+    f.setAttribute("sandbox","allow-scripts");f.setAttribute("loading","lazy");
+    f.srcdoc=injectCSP(site);scPreviewCache[name]=f;
+    box.innerHTML="";box.appendChild(f);
+  }catch(e){msg("Preview unavailable — tap to open");}
+}
+function scSave(){store.set(SC_KEY,scList);}
+function renderShortcuts(){
+  const grid=$("tiles");grid.innerHTML="";
+  const io=("IntersectionObserver"in window)?new IntersectionObserver(es=>{
+    es.forEach(en=>{if(en.isIntersecting){io.unobserve(en.target);
+      scPreview(en.target.dataset.name,en.target);}});},{rootMargin:"200px"}):null;
+  scList.forEach(({name,desc})=>{
+    const card=document.createElement("div");card.className="scCard";
+    card.tabIndex=0;card.setAttribute("role","button");
+    card.setAttribute("aria-label","Open "+name);
+    const prev=document.createElement("div");prev.className="scPrev";prev.dataset.name=name;
+    const m=document.createElement("div");m.className="scMsg";m.textContent="Preview…";prev.appendChild(m);
+    const meta=document.createElement("div");meta.className="scMeta";
+    const t=document.createElement("b");t.textContent=name;
+    const d=document.createElement("span");d.textContent=desc||"KAT webpage";
+    meta.append(t,d);
+    const rm=document.createElement("button");rm.className="scRemove";rm.type="button";
+    rm.textContent="✕";rm.title="Remove shortcut";rm.setAttribute("aria-label","Remove "+name+" shortcut");
+    rm.onclick=ev=>{ev.stopPropagation();
+      scList=scList.filter(x=>x.name!==name);scSave();renderShortcuts();};
+    card.append(prev,meta,rm);
+    card.onclick=()=>navigate(name);
+    card.onkeydown=ev=>{if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();navigate(name);}};
+    grid.appendChild(card);
+    if(io)io.observe(prev);else scPreview(name,prev);
+  });
+  const add=document.createElement("button");add.className="scAdd";add.type="button";
+  add.textContent="+ Add shortcut";
+  add.onclick=()=>{$("scForm").hidden=false;$("scErr").textContent="";$("scName").focus();};
+  grid.appendChild(add);
+}
+$("scCancel").onclick=()=>{$("scForm").hidden=true;};
+$("scForm").onsubmit=ev=>{ev.preventDefault();
+  const raw=$("scName").value.trim(),a=parseAddress(raw);
+  const name=a.kind==="name"?a.name:(a.kind==="traditional"?TRADITIONAL_ALLOWED_HOST:null);
+  if(!name){$("scErr").textContent="Enter a KAT name like name.collection, name.app, name.wtf or name.kat (testnet registry, not ICANN/DNS).";return;}
+  if(scList.some(x=>x.name===name)){$("scErr").textContent=name+" is already a shortcut.";return;}
+  if(scList.length>=24){$("scErr").textContent="Shortcut limit is 24 — remove one first.";return;}
+  scList.push({name,desc:$("scDesc").value.trim().slice(0,60)});
+  scSave();$("scName").value="";$("scDesc").value="";$("scForm").hidden=true;renderShortcuts();};
+$("scReset").onclick=()=>{scList=shortcutNormalize(START);scSave();renderShortcuts();};
+renderShortcuts();
 renderHist();refreshWallet();
 const _deep=deepLinkSite(location.search);if(_deep)navigate(_deep);
 Promise.all(GATEWAYS.map(g=>fetchJSON(g.base+"/status").then(s=>g.id+" h"+s.height+" peers"+s.peers).catch(()=>g.id+" unreachable")))

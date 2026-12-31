@@ -4,7 +4,7 @@ const html = fs.readFileSync(__dirname + "/../index.html", "utf8");
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const m = { exports: {} };
 new Function("module", "exports", js)(m, m.exports);
-const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, siteDoc, validateSiteMessage, deepLinkSite, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart } = m.exports;
+const { fmtKat,fmtKatoshi,parseKatAmount,qrMatrix,assetSummary,mergeActivity,addressHasFunds,summarizeScan,balanceView,listingQuote,parseAddress, extractSite, normalizeDomain, crossCheck, injectCSP, siteDoc, validateSiteMessage, deepLinkSite, katProvider, walletButtonState, TLDS, tldDisplay, TRADITIONAL_ALLOWED_HOST, GENESIS, JOIN_SEED, JOIN_TIERS, joinConfigSnippet, joinGatewayLine, NODE_TARGETS, NODE_DEFAULT_CONFIG, nodeConfigNormalize, nodeStatusLabel, nodeFmtBytes, nodeRuntimeAllowed, nodeCanStart, shortcutNormalize, START } = m.exports;
 const KatWallet = require("../wallet.js");
 let n = 0; const eq = (a, b, msg) => { assert.deepStrictEqual(a, b, msg); n++; };
 
@@ -39,7 +39,8 @@ eq(parseAddress("alice.r&b").kind, "blocked");
 for (const tld of ["hiphop","rap","rnb","music","video","movie","sexy","kati",
   "katinet","katinternet","audio","cooperation","katordi","k","r"])
   eq(parseAddress("alice." + tld).kind, "name", tld);
-eq(TLDS.length, 31); eq(new Set(TLDS).size, 31); eq(TLDS.includes("storage"), true); eq(TLDS.includes("exchange"), true);
+eq(TLDS.length, 34); eq(new Set(TLDS).size, 34);
+for (const tld of ["collection","wtf","app"]) { eq(parseAddress("alice."+tld).kind,"name",tld); eq(parseAddress("www.alice."+tld).name,"alice."+tld,tld); } eq(TLDS.includes("storage"), true); eq(TLDS.includes("exchange"), true);
 // Ivan 2026-12-30 knowledge/media batch: encyclopedia/info/news/broadcast/paper/dictionary publishing
 for (const tld of ["wiki","info","news","broadcast","newspaper","dictionary"]) {
   eq(parseAddress("katipedia." + tld).kind, "name", tld);
@@ -500,7 +501,7 @@ eq(parseAddress("alice.exchange").kind, "name");
 eq(parseAddress("alice.exchange").tld, "exchange");
 eq(parseAddress("www.alice.exchange").name, "alice.exchange");
 eq(parseAddress("kati://alice.exchange/store").name, "alice.exchange");
-for (const x of ["all 31 namespaces", "name.exchange", "not ICANN, not DNS",
+for (const x of ["all 34 namespaces", "name.exchange", "not ICANN, not DNS",
   "does not register an ICANN/DNS .exchange domain", ".exchange claims cost 1000 KAT",
   "payment locked/fail-closed until Ivan designates the fee recipient",
   "claims a KAT testnet registry name only",
@@ -524,7 +525,7 @@ assert.ok(!/full DEX(?! \(no AMM)/.test(html.replace(/not a full DEX/gi,"")),
 assert.ok(!/\$0\.01|penny (price|value) of|1 KAT =/.test(html),
   "penny valuation figure shown"); n++;
 const readme2 = fs.readFileSync(__dirname + "/../README.md", "utf8");
-for (const x of ["31 namespaces", ".exchange", ".wiki", ".news", "not a full DEX",
+for (const x of ["34 namespaces", ".exchange", ".wiki", ".news", ".collection", ".wtf", ".app", "not a full DEX",
   "No USD/penny valuation", "transparent KAT emblem"])
   { assert.ok(readme2.includes(x), "README missing " + x); n++; }
 
@@ -662,5 +663,14 @@ for (const x of ["newWindowBtn","function newWindow(","function switchWindow(",
   assert.ok(html.includes("header.moreOpen #joinBtn"), "more sheet must reveal Join"); n++;
   assert.ok(html.includes("#fwd,#reload,#home,#infoBtn,#badge"), "secondary controls hidden on mobile"); n++;
   assert.ok(html.includes("#moreBtn{display:none}"), "more button desktop-hidden"); n++; }
+
+/* shortcut square cards (Ivan 2026-12-30) */
+eq(shortcutNormalize(START).length, START.length);
+eq(shortcutNormalize([["a.collection","C"],["a.collection","dup"],["b.app",""],["c.wtf","W"],["evil.com","x"],[42,"x"],"junk"]),
+   [{name:"a.collection",desc:"C"},{name:"b.app",desc:""},{name:"c.wtf",desc:"W"}]);
+eq(shortcutNormalize("nope"), []);
+eq(shortcutNormalize(Array.from({length:30},(_,i)=>["n"+i+".kat",""])).length, 24);
+for (const x of ["scCard","aspect-ratio:1/1","scPrev","scRemove","Add shortcut","scForm","scReset","katinetShortcutsV1","Loading preview","Gateways disagree"])
+  { assert.ok(html.includes(x), "missing shortcut card " + x); n++; }
 
 console.log("KATI tests PASS", n + "/" + n);

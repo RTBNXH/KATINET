@@ -10,7 +10,7 @@ KATINET is a browser for KAT dot-domains. Type `something.kat`,
 `.kat .kom .rom .8ie .company .nexthustle .katordinals .enterprise
 .hiphop .rap .rnb .music .video .movie .sexy .kati .katinet .katinternet
 .audio .cooperation .katordi .k .r .exchange .wiki .info .news .storage
-.broadcast .newspaper .dictionary` — 31 namespaces; `.rnb` is R&B,
+.broadcast .newspaper .dictionary .collection .wtf .app` — 34 namespaces; `.rnb` is R&B,
 `.r&b` is invalid (`&` is not a label character) and is rejected with a
 hint, never silently mapped) and the
 site opens full-screen like a normal web page — inscription details stay
@@ -70,7 +70,7 @@ stay closed Ivan gates — joining opens none of them.
   KatRune; that was **not approved and is not in this build**.
 
 ## How it works
-1. Address bar: any claimable name in all 31 namespaces (`name.kat`, `name.exchange`,
+1. Address bar: any claimable name in all 34 namespaces (`name.kat`, `name.exchange`,
    `name.hiphop`, `kati://name.nexthustle`, `www.name.kat`) opens full-screen.
    The **only traditional domain allowed is Ivan's `8ie8ieengine.xyz`**
    (`www.` normalizes to the apex; subdomains are internal services and do
@@ -325,3 +325,5 @@ Go / **⋯**, then **Web Wallet** + **Extensions**. Forward, reload, home,
 info **i**, TESTNET badge, bookmark, history ☰, Join Network, Settings,
 📲 Install and Inspect live behind the **⋯** tap — same real buttons, one
 tap away, sheet auto-closes on selection. Desktop header unchanged.
+
+- 2026-12-30: webpage shortcuts are square cards with an actual sandboxed preview of the claimed site (gateway cross-checked; conflict/not-claimed shows an honest placeholder, never a fake preview). Users add/remove shortcuts (persisted on-device, max 24) and can reset to defaults. New namespaces `.collection` (collections), `.app` (apps), `.wtf` (fun/meme) — 34 total, KAT testnet registry only, not ICANN/DNS; gateway v2.11 carries the same three before claims resolve everywhere.
