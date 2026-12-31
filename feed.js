@@ -81,6 +81,7 @@ var FEED_ADAPTERS = {
   aads:        { status: "not-approved", kind: "native-ad", label: "Sponsored" },
   newsbox:     { status: "not-approved", kind: "syndication", label: "Sponsored" },
   newstex:     { status: "not-approved", kind: "syndication", label: "Sponsored" },
+  tokenwire:   { status: "not-approved", kind: "syndication", label: "Sponsored" },
   affiliate:   { status: "not-approved", kind: "affiliate", label: "Affiliate link" }
 };
 
