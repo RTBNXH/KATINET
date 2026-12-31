@@ -19,7 +19,8 @@
  * Monetization is adapter-based: provider integrations live in
  * FEED_ADAPTERS and stay inert ("not-approved") until Ivan approves a
  * provider agreement. Sponsored/affiliate placements are always
- * labeled; the only live placement is an RTBNXH house card.
+ * labeled; live placements are an RTBNXH house card and Ivan's own
+ * Coinbase referral link (supplied by Ivan 2026-12-30).
  *
  * Loadable in browser (window.KatFeed) and Node (module.exports) so
  * tests exercise the exact code the page runs.
@@ -75,6 +76,7 @@ var FEED_EXCERPT_MAX = 240;
  * approved providers plug in as labeled native cards / tracked links. */
 var FEED_ADAPTERS = {
   house:       { status: "live",         kind: "house",     label: "House — RTBNXH" },
+  coinbase:    { status: "live",         kind: "affiliate", label: "Affiliate link — Coinbase referral" },
   revcontent:  { status: "not-approved", kind: "native-ad", label: "Sponsored" },
   coinzilla:   { status: "not-approved", kind: "native-ad", label: "Sponsored" },
   bitmedia:    { status: "not-approved", kind: "native-ad", label: "Sponsored" },
@@ -85,8 +87,22 @@ var FEED_ADAPTERS = {
   affiliate:   { status: "not-approved", kind: "affiliate", label: "Affiliate link" }
 };
 
-/* Live placements. House only until a provider is approved. */
+/* Live placements. Coinbase referral first (Ivan's own link, supplied
+ * 2026-12-30) so it lands in the first slot; house card second.
+ * Coinbase Wallet is covered in that same card — Ivan supplied no
+ * separate Wallet referral URL; if he supplies one, split it into its
+ * own placement instead of inventing a link.
+ * cats limits a placement to relevant categories — no clutter in
+ * Music/Hip-Hop/Entertainment. No bonus amount is promised: Coinbase
+ * sets referral terms and they change. */
 var FEED_PLACEMENTS = [
+  { adapter: "coinbase", title: "Coinbase + Coinbase Wallet — Ivan's referral link",
+    body: "Open a Coinbase account through RTBNXH's referral link, then " +
+          "use Coinbase Wallet, the self-custody companion app. Ivan may " +
+          "earn a referral reward if you join — check Coinbase's current " +
+          "terms. Crypto is volatile; not financial advice.",
+    url: "https://coinbase.com/join/WS34PWE?src=ios-link", katName: null,
+    cta: "Join Coinbase ↗", cats: ["All", "Blockchain", "Business"] },
   { adapter: "house", title: "KATEX — trade KAT, KatRunes & Katordinals",
     body: "The KAT exchange inside Katinternet. Testnet — coins have no value.",
     url: null, katName: "katex.exchange" }
@@ -233,10 +249,11 @@ function relTime(ts, now) {
 
 /* Insert labeled placements every `every` items. Inert adapters and
  * placements without a safe destination are skipped, never faked. */
-function withPlacements(items, placements, every) {
+function withPlacements(items, placements, every, cat) {
   every = every || 8;
   var live = (placements || []).filter(function (p) {
     var a = FEED_ADAPTERS[p.adapter];
+    if (cat && p.cats && p.cats.indexOf(cat) < 0) return false;
     return a && a.status === "live" && (p.katName || safeHttpsUrl(p.url));
   });
   if (!live.length || items.length < 4) return items.slice();
@@ -247,7 +264,8 @@ function withPlacements(items, placements, every) {
       var p = live[pi++];
       out.push({ sponsored: true, adapter: p.adapter,
                  label: FEED_ADAPTERS[p.adapter].label,
-                 title: p.title, body: p.body,
+                 kind: FEED_ADAPTERS[p.adapter].kind,
+                 title: p.title, body: p.body, cta: p.cta || null,
                  url: safeHttpsUrl(p.url), katName: p.katName || null });
     }
   });

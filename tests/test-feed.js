@@ -64,12 +64,21 @@ eq(F.searchItems(items, "second").length, 1);
 eq(F.relTime(Date.now() - 5 * 60000), "5m ago");
 eq(F.relTime(null), "");
 
-// placements: house live + labeled; inert adapters never render
+// placements: coinbase referral + house live + labeled; inert never render
 const many = Array.from({ length: 16 }, (_, i) => ({ title: "t" + i, link: "https://example.com/" + i }));
-const placed = F.withPlacements(many, F.FEED_PLACEMENTS, 8);
-eq(placed.length, 17); eq(placed[8].sponsored, true);
-ok(/House/.test(placed[8].label), "house labeled");
-eq(placed[8].katName, "katex.exchange");
+const placed = F.withPlacements(many, F.FEED_PLACEMENTS, 8, "Blockchain");
+eq(placed.length, 18); eq(placed[8].sponsored, true);
+ok(/Affiliate link/.test(placed[8].label), "coinbase affiliate labeled");
+eq(placed[8].adapter, "coinbase"); eq(placed[8].kind, "affiliate");
+eq(placed[8].url, "https://coinbase.com/join/WS34PWE?src=ios-link");
+ok(/Coinbase Wallet/.test(placed[8].title + placed[8].body), "coinbase wallet covered");
+ok(/House/.test(placed[17].label), "house labeled second");
+eq(placed[17].katName, "katex.exchange");
+// coinbase is category-scoped: no clutter in Music, house still shows
+const musicPlaced = F.withPlacements(many, F.FEED_PLACEMENTS, 8, "Music");
+eq(musicPlaced.length, 17);
+ok(!musicPlaced.some(p => p.adapter === "coinbase"), "coinbase hidden in Music");
+ok(musicPlaced.some(p => p.adapter === "house"), "house shows in Music");
 const inert = F.withPlacements(many,
   [{ adapter: "revcontent", title: "ad", body: "x", url: "https://example.com" }], 8);
 eq(inert.length, 16, "not-approved adapter renders nothing");
@@ -103,8 +112,11 @@ eq(F.curateItems([],3,24).length,0);
   eq(prefs.adapters.revcontent, false, "not-approved adapter cannot be enabled by prefs");
   ok(!F.enabledFeeds("Technology", [], prefs).some(f => f.id === "wired"), "disabled feed excluded");
   ok(F.enabledFeeds("Technology", [], null).some(f => f.id === "wired"), "default enabled");
-  eq(F.livePlacements(F.FEED_PLACEMENTS, prefs).length, 0, "house off = no placements");
-  eq(F.livePlacements(F.FEED_PLACEMENTS, null).length, 1, "house on by default");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, prefs).length, 1, "house off = coinbase only");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, null).length, 2, "coinbase+house on by default");
+  const noCb = F.sanitizeFeedPrefs({ adapters: { coinbase: false } });
+  eq(noCb.adapters.coinbase, false, "user can disable coinbase add-on");
+  eq(F.livePlacements(F.FEED_PLACEMENTS, noCb).length, 1, "coinbase off = house only");
   console.log("feed tests PASS (" + n + " assertions)");
 })().catch(e => { console.error(e); process.exit(1); });
 

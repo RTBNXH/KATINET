@@ -210,6 +210,7 @@ header.moreOpen #badge{flex:1 1 29%}
 .feedCard .when{color:#8fa0a7;font-size:12px}
 .feedCard.sponsored{border-color:#6b5518;background:#171307}
 .feedCard .adlabel{color:#ffd75e;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.feedCard .feedCta{color:var(--cyan);font-weight:800;text-decoration:none;border:1px solid #2b4a55;border-radius:10px;padding:7px 12px}
 #feedMgr{display:none;background:#101018;border:1px solid #33334a;border-radius:16px;padding:14px;margin:10px 0}
 #feedMgr.open{display:block}#feedMgr h3{margin:6px 0}#feedMgr .note{color:#9fb0b8;font-size:13px}
 .mgrRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #23233a}
@@ -1333,10 +1334,14 @@ function card(it){const d=el("article","feedCard"+(it.sponsored?" sponsored":"")
   if(it.sponsored){const bd=el("div","bd");
     bd.appendChild(el("div","adlabel",it.label));
     bd.appendChild(el("h3",null,it.title));bd.appendChild(el("p",null,it.body));
-    const ft=el("div","ft");const go=el("button",null,it.katName?"Open in KATINET":"Open");
-    go.onclick=()=>{if(it.katName)navigate(it.katName);
-      else if(it.url)window.open(it.url,"_blank","noopener")};
-    ft.appendChild(go);bd.appendChild(ft);d.appendChild(bd);return d}
+    const ft=el("div","ft");
+    if(it.katName){const go=el("button",null,"Open in KATINET");
+      go.onclick=()=>navigate(it.katName);ft.appendChild(go)}
+    else if(it.url){const go=el("a","feedCta",it.cta||"Open ↗");
+      go.href=it.url;go.target="_blank";
+      go.rel=(it.kind==="affiliate"?"sponsored ":"")+"noopener noreferrer";
+      ft.appendChild(go)}
+    bd.appendChild(ft);d.appendChild(bd);return d}
   if(it.thumb){const img=document.createElement("img");img.src=it.thumb;img.alt="";
     img.loading="lazy";img.referrerPolicy="no-referrer";
     img.onerror=()=>img.remove();d.appendChild(img)}
@@ -1349,7 +1354,7 @@ function card(it){const d=el("article","feedCard"+(it.sponsored?" sponsored":"")
   read.onclick=()=>window.open(it.link,"_blank","noopener");
   ft.appendChild(read);bd.appendChild(ft);d.appendChild(bd);return d}
 function render(){const q=$("feedSearch").value;
-  const found=KF.searchItems(items,q);const shown=KF.withPlacements(q.trim()?found:KF.curateItems(found,3,24),KF.livePlacements(KF.FEED_PLACEMENTS,store.get("kati.feed.prefs.v1",null)),8);
+  const found=KF.searchItems(items,q);const shown=KF.withPlacements(q.trim()?found:KF.curateItems(found,3,24),KF.livePlacements(KF.FEED_PLACEMENTS,store.get("kati.feed.prefs.v1",null)),8,cat);
   const g=$("feedGrid");g.textContent="";
   shown.forEach(it=>g.appendChild(card(it)));
   if(!shown.length&&!loading)g.appendChild(el("p",null,
